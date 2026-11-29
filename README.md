@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # New Fashion jone – Salon Booking Automation System
 
 A production-ready, mobile-first salon appointment booking automation system designed for **New Fashion jone**.
@@ -94,3 +95,6 @@ Run live end-to-end server integration tests:
 ```bash
 node scripts/test_server.mjs
 ```
+=======
+# New-Fashion-jone
+>>>>>>> eb235ca72015da3daa882e6fb9f7213d388a9c7f
