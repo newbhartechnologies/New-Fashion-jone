@@ -111,13 +111,13 @@ function BookingSuccessContent() {
   const handleShare = () => {
     if (navigator.share && booking) {
       navigator.share({
-        title: 'Fashion Zone Salon Appointment',
-        text: `My appointment at Fashion Zone is confirmed for ${booking.appointment_date} at ${formatTime12h(booking.start_time)}. Reference: ${booking.booking_reference}`,
+        title: 'New Fashion jone Salon Appointment',
+        text: `My appointment at New Fashion jone is confirmed for ${booking.appointment_date} at ${formatTime12h(booking.start_time)}. Reference: ${booking.booking_reference}`,
         url: window.location.href,
       }).catch(() => {});
     } else {
       navigator.clipboard.writeText(
-        `Fashion Zone Appointment: ${booking?.booking_reference} | Date: ${booking?.appointment_date} ${formatTime12h(booking?.start_time || '')}`
+        `New Fashion jone Appointment: ${booking?.booking_reference} | Date: ${booking?.appointment_date} ${formatTime12h(booking?.start_time || '')}`
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
@@ -146,7 +146,7 @@ function BookingSuccessContent() {
         <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
           {isCancelled
             ? 'This appointment has been cancelled.'
-            : 'Your slot has been booked successfully at Fashion Zone.'}
+            : 'Your slot has been booked successfully at New Fashion jone.'}
         </p>
       </div>
 
@@ -176,7 +176,7 @@ function BookingSuccessContent() {
           {/* Salon Name */}
           <div className="flex items-center justify-between pb-3 border-b border-purple-50">
             <span className="text-xs text-gray-500 font-medium">Salon</span>
-            <span className="text-xs font-bold text-brand-900">Fashion Zone</span>
+            <span className="text-xs font-bold text-brand-900">New Fashion jone</span>
           </div>
 
           {/* Customer Name */}

@@ -1,5 +1,5 @@
 -- ============================================================================
--- FASHION ZONE SALON BOOKING AUTOMATION SYSTEM
+-- New Fashion jone SALON BOOKING AUTOMATION SYSTEM
 -- Supabase PostgreSQL Schema & Migrations
 -- Timezone: Asia/Kolkata
 -- ============================================================================

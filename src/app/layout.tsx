@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Fashion Zone – Salon Booking',
-  description: 'Book your luxury hair, beard, and facial appointments at Fashion Zone Salon in seconds.',
+  title: 'New Fashion jone – Salon Booking',
+  description: 'Book your luxury hair, beard, and facial appointments at New Fashion jone Salon in seconds.',
   icons: {
     icon: '/favicon.ico',
   },

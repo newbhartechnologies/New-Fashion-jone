@@ -15,7 +15,7 @@ export default async function HomePage() {
       <header className="px-5 pt-6 pb-4 flex items-center justify-between border-b border-purple-50">
         <div>
           <span className="text-xs uppercase tracking-widest font-semibold text-brand-600">Grooming & Style</span>
-          <h1 className="text-2xl font-black text-brand-900 tracking-tight">Fashion Zone</h1>
+          <h1 className="text-2xl font-black text-brand-900 tracking-tight">New Fashion jone</h1>
         </div>
         <div className="flex items-center gap-1.5 px-2.5 py-1 bg-purple-50 text-brand-700 rounded-full text-xs font-semibold">
           <Star className="w-3.5 h-3.5 fill-brand-600 text-brand-600" />

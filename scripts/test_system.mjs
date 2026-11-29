@@ -55,7 +55,7 @@ const DATA_FILE = path.join(process.cwd(), 'data', 'salon_data.json');
 
 async function runDirectTests() {
   console.log('====================================================');
-  console.log(' FASHION ZONE SALON - NATIVE LOGIC VERIFICATION     ');
+  console.log(' New Fashion jone SALON - NATIVE LOGIC VERIFICATION     ');
   console.log('====================================================\n');
 
   let passed = 0;

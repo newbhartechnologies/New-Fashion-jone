@@ -19,7 +19,7 @@ import {
 
 async function runTests() {
   console.log('====================================================');
-  console.log(' FASHION ZONE SALON SYSTEM - COMPREHENSIVE TEST RUN ');
+  console.log(' New Fashion jone SALON SYSTEM - COMPREHENSIVE TEST RUN ');
   console.log('====================================================\n');
 
   let passed = 0;

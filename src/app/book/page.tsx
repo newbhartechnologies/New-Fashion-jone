@@ -202,7 +202,7 @@ function BookPageContent() {
           </Link>
           <div>
             <h1 className="text-base font-bold text-brand-900 leading-tight">Book Appointment</h1>
-            <p className="text-xs text-gray-500">Fashion Zone Salon</p>
+            <p className="text-xs text-gray-500">New Fashion jone Salon</p>
           </div>
         </div>
         <div className="flex items-center gap-1 text-[11px] font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200/60">

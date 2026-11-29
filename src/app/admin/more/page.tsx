@@ -32,7 +32,7 @@ export default function AdminMorePage() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    if (!confirm('Log out from Fashion Zone Admin?')) return;
+    if (!confirm('Log out from New Fashion jone Admin?')) return;
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       router.push('/admin/login');
@@ -98,7 +98,7 @@ export default function AdminMorePage() {
               FZ
             </div>
             <div>
-              <h3 className="font-bold text-sm text-white">Fashion Zone Salon</h3>
+              <h3 className="font-bold text-sm text-white">New Fashion jone Salon</h3>
               <p className="text-xs text-purple-200">admin@fashionzone.com</p>
               <div className="flex items-center gap-1 text-[10px] text-green-300 font-semibold mt-1">
                 <ShieldCheck className="w-3 h-3" />

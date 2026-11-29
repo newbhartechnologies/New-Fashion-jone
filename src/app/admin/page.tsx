@@ -101,7 +101,7 @@ export default function AdminDashboardPage() {
               <Sparkles className="w-3.5 h-3.5" />
               <span>Store Admin</span>
             </div>
-            <h1 className="text-xl font-black tracking-tight text-white">Fashion Zone</h1>
+            <h1 className="text-xl font-black tracking-tight text-white">New Fashion jone</h1>
           </div>
 
           <div className="flex items-center gap-2">

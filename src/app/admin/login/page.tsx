@@ -54,7 +54,7 @@ function AdminLoginForm() {
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-900 to-brand-600 text-white flex items-center justify-center mx-auto shadow-elevated mb-3">
           <Sparkles className="w-7 h-7 text-purple-200" />
         </div>
-        <h1 className="text-2xl font-black text-brand-900 tracking-tight">Fashion Zone</h1>
+        <h1 className="text-2xl font-black text-brand-900 tracking-tight">New Fashion jone</h1>
         <p className="text-xs font-semibold text-brand-600 uppercase tracking-widest mt-0.5">
           Store Admin Portal
         </p>

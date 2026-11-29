@@ -97,7 +97,7 @@ export default function AdminQRCodePage() {
             <span className="text-[11px] uppercase tracking-widest font-extrabold text-brand-600 block">
               Welcome to
             </span>
-            <h2 className="text-2xl font-black text-brand-900 tracking-tight">Fashion Zone</h2>
+            <h2 className="text-2xl font-black text-brand-900 tracking-tight">New Fashion jone</h2>
             <p className="text-xs text-gray-500 mt-0.5">Luxury Salon & Grooming</p>
           </div>
 
@@ -106,7 +106,7 @@ export default function AdminQRCodePage() {
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
-                alt="Fashion Zone Booking QR Code"
+                alt="New Fashion jone Booking QR Code"
                 className="w-full h-full object-contain"
               />
             ) : (

@@ -1,6 +1,6 @@
-# Fashion Zone – Salon Booking Automation System
+# New Fashion jone – Salon Booking Automation System
 
-A production-ready, mobile-first salon appointment booking automation system designed for **Fashion Zone**.
+A production-ready, mobile-first salon appointment booking automation system designed for **New Fashion jone**.
 
 Customers scan a QR code displayed at the salon counter, open the mobile booking website, pick a service, choose Today or Tomorrow, select an available time slot, and instantly confirm their appointment.
 

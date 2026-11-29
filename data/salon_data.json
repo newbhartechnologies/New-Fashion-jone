@@ -32,6 +32,13 @@
       "phone": "9831098765",
       "created_at": "2026-11-29T10:23:10.413Z",
       "updated_at": "2026-11-29T10:23:10.413Z"
+    },
+    {
+      "id": "cust_1795950813400",
+      "full_name": "SUBHAMOY SAHA",
+      "phone": "8391008143",
+      "created_at": "2026-11-29T11:13:33.400Z",
+      "updated_at": "2026-11-29T11:13:33.400Z"
     }
   ],
   "timeSlots": [
@@ -232,6 +239,35 @@
         "phone": "9831098765",
         "created_at": "2026-11-29T10:23:10.413Z",
         "updated_at": "2026-11-29T10:23:10.413Z"
+      },
+      "service": {
+        "id": "s1",
+        "name": "Hair Cut",
+        "description": "Precision haircut, hair wash, and professional blow-dry styling",
+        "duration_minutes": 30,
+        "price": 250,
+        "is_active": true
+      }
+    },
+    {
+      "id": "bk_1795950813400",
+      "booking_reference": "FZ-3JDS6F",
+      "customer_id": "cust_1795950813400",
+      "service_id": "s1",
+      "appointment_date": "2026-11-29",
+      "start_time": "17:00",
+      "end_time": "17:30",
+      "status": "confirmed",
+      "cancellation_token_hash": "4e2d0f6f4622170deff7fafa2b2a26ac2025bd3be297aff4565d73c1a9f02972",
+      "notes": "",
+      "created_at": "2026-11-29T11:13:33.400Z",
+      "updated_at": "2026-11-29T11:13:33.400Z",
+      "customer": {
+        "id": "cust_1795950813400",
+        "full_name": "SUBHAMOY SAHA",
+        "phone": "8391008143",
+        "created_at": "2026-11-29T11:13:33.400Z",
+        "updated_at": "2026-11-29T11:13:33.400Z"
       },
       "service": {
         "id": "s1",
