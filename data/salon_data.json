@@ -1,0 +1,264 @@
+{
+  "services": [
+    {
+      "id": "s1",
+      "name": "Hair Cut",
+      "description": "Precision haircut, hair wash, and professional blow-dry styling",
+      "duration_minutes": 30,
+      "price": 250,
+      "is_active": true
+    },
+    {
+      "id": "s2",
+      "name": "Beard",
+      "description": "Beard shaping, trim, hot towel cleanse, and nourishing beard oil",
+      "duration_minutes": 20,
+      "price": 150,
+      "is_active": true
+    },
+    {
+      "id": "s3",
+      "name": "Facial",
+      "description": "Deep cleansing, gentle exfoliating scrub, face massage, and glow mask",
+      "duration_minutes": 45,
+      "price": 600,
+      "is_active": true
+    }
+  ],
+  "customers": [
+    {
+      "id": "cust_1795947790413",
+      "full_name": "Rohit Roy",
+      "phone": "9831098765",
+      "created_at": "2026-11-29T10:23:10.413Z",
+      "updated_at": "2026-11-29T10:23:10.413Z"
+    }
+  ],
+  "timeSlots": [
+    {
+      "id": "slot_2026-11-29_1000",
+      "slot_date": "2026-11-29",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1100",
+      "slot_date": "2026-11-29",
+      "start_time": "11:00",
+      "end_time": "12:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1200",
+      "slot_date": "2026-11-29",
+      "start_time": "12:00",
+      "end_time": "13:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1300",
+      "slot_date": "2026-11-29",
+      "start_time": "13:00",
+      "end_time": "14:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1400",
+      "slot_date": "2026-11-29",
+      "start_time": "14:00",
+      "end_time": "15:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1500",
+      "slot_date": "2026-11-29",
+      "start_time": "15:00",
+      "end_time": "16:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1600",
+      "slot_date": "2026-11-29",
+      "start_time": "16:00",
+      "end_time": "17:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1700",
+      "slot_date": "2026-11-29",
+      "start_time": "17:00",
+      "end_time": "18:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1800",
+      "slot_date": "2026-11-29",
+      "start_time": "18:00",
+      "end_time": "19:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1900",
+      "slot_date": "2026-11-29",
+      "start_time": "19:00",
+      "end_time": "20:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_2000",
+      "slot_date": "2026-11-29",
+      "start_time": "20:00",
+      "end_time": "21:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1000",
+      "slot_date": "2026-11-30",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1100",
+      "slot_date": "2026-11-30",
+      "start_time": "11:00",
+      "end_time": "12:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1200",
+      "slot_date": "2026-11-30",
+      "start_time": "12:00",
+      "end_time": "13:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1300",
+      "slot_date": "2026-11-30",
+      "start_time": "13:00",
+      "end_time": "14:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1400",
+      "slot_date": "2026-11-30",
+      "start_time": "14:00",
+      "end_time": "15:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1500",
+      "slot_date": "2026-11-30",
+      "start_time": "15:00",
+      "end_time": "16:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1600",
+      "slot_date": "2026-11-30",
+      "start_time": "16:00",
+      "end_time": "17:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1700",
+      "slot_date": "2026-11-30",
+      "start_time": "17:00",
+      "end_time": "18:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1800",
+      "slot_date": "2026-11-30",
+      "start_time": "18:00",
+      "end_time": "19:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_1900",
+      "slot_date": "2026-11-30",
+      "start_time": "19:00",
+      "end_time": "20:00",
+      "capacity": 1,
+      "is_active": true
+    },
+    {
+      "id": "slot_2026-11-30_2000",
+      "slot_date": "2026-11-30",
+      "start_time": "20:00",
+      "end_time": "21:00",
+      "capacity": 1,
+      "is_active": true
+    }
+  ],
+  "bookings": [
+    {
+      "id": "bk_1795947790413",
+      "booking_reference": "FZ-E5L7H2",
+      "customer_id": "cust_1795947790413",
+      "service_id": "s1",
+      "appointment_date": "2026-11-30",
+      "start_time": "11:00",
+      "end_time": "11:30",
+      "status": "cancelled",
+      "cancellation_token_hash": "9ca474460204133334ed2ed787692a34d1b9d1693ae7ef089e584e6c2a65ecf8",
+      "notes": "First time visit",
+      "created_at": "2026-11-29T10:23:10.413Z",
+      "updated_at": "2026-11-29T10:23:10.436Z",
+      "customer": {
+        "id": "cust_1795947790413",
+        "full_name": "Rohit Roy",
+        "phone": "9831098765",
+        "created_at": "2026-11-29T10:23:10.413Z",
+        "updated_at": "2026-11-29T10:23:10.413Z"
+      },
+      "service": {
+        "id": "s1",
+        "name": "Hair Cut",
+        "description": "Precision haircut, hair wash, and professional blow-dry styling",
+        "duration_minutes": 30,
+        "price": 250,
+        "is_active": true
+      }
+    }
+  ],
+  "blockedSlots": [],
+  "breakTimes": [
+    {
+      "id": "b1",
+      "slot_date": null,
+      "start_time": "14:00",
+      "end_time": "15:00",
+      "reason": "Lunch Break",
+      "is_active": true
+    }
+  ],
+  "settings": {
+    "opening_time": "10:00",
+    "closing_time": "21:00",
+    "slot_interval_minutes": 60,
+    "appointment_duration_minutes": 30,
+    "default_capacity": 1
+  }
+}

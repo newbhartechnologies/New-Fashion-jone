@@ -1,0 +1,250 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import {
+  Users,
+  Search,
+  Phone,
+  Calendar,
+  Clock,
+  Scissors,
+  ChevronRight,
+  UserCheck,
+  Loader2,
+  RefreshCw,
+} from 'lucide-react';
+import { Customer, Booking } from '@/types';
+import { formatTime12h } from '@/lib/timezone';
+
+export default function AdminCustomersPage() {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [customerDetails, setCustomerDetails] = useState<{
+    customer: Customer;
+    bookings: Booking[];
+  } | null>(null);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+
+  const loadCustomers = async () => {
+    try {
+      setIsLoading(true);
+      const url = searchQuery ? `/api/customers?query=${encodeURIComponent(searchQuery)}` : '/api/customers';
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.success) {
+        setCustomers(data.customers || []);
+      }
+    } catch (e) {
+      console.error('Failed to load customers', e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadCustomers();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const handleOpenDetails = async (customerId: string) => {
+    setSelectedCustomerId(customerId);
+    setCustomerDetails(null);
+    try {
+      setIsLoadingDetails(true);
+      const res = await fetch(`/api/customers/${customerId}`);
+      const data = await res.json();
+      if (data.success) {
+        setCustomerDetails({ customer: data.customer, bookings: data.bookings });
+      }
+    } catch (e) {
+      console.error('Failed to load customer details', e);
+    } finally {
+      setIsLoadingDetails(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col flex-1 pb-10">
+      {/* Top Header */}
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 sticky top-0 z-30 flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-black text-brand-900 leading-tight">Customer Directory</h1>
+          <p className="text-xs text-gray-500">Guest Profiles & Visit History</p>
+        </div>
+        <button
+          onClick={loadCustomers}
+          className="w-8 h-8 rounded-full bg-purple-50 text-brand-700 flex items-center justify-center hover:bg-purple-100 transition-all"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+        </button>
+      </header>
+
+      <div className="px-5 pt-4 space-y-4">
+        {/* Search Bar */}
+        <div className="relative">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+            <Search className="w-4 h-4" />
+          </div>
+          <input
+            type="text"
+            placeholder="Search by name or mobile number..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3 py-2.5 bg-white border border-purple-200/80 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 shadow-sm"
+          />
+        </div>
+
+        {/* Customer List */}
+        {isLoading ? (
+          <div className="py-16 flex items-center justify-center text-brand-600">
+            <Loader2 className="w-6 h-6 animate-spin" />
+          </div>
+        ) : customers.length === 0 ? (
+          <div className="bg-white border border-purple-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
+            No customers found. Customer records are automatically created upon new bookings.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {customers.map((customer) => (
+              <div
+                key={customer.id}
+                className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm hover:border-purple-200 transition-all space-y-3"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-purple-50 text-brand-600 font-bold text-sm flex items-center justify-center shrink-0">
+                      {customer.full_name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-sm text-brand-900">{customer.full_name}</h3>
+                      <p className="text-xs text-gray-500 font-mono mt-0.5">+91 {customer.phone}</p>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-brand-700 bg-purple-50 px-2 py-0.5 rounded-md">
+                      {customer.total_bookings} {customer.total_bookings === 1 ? 'Visit' : 'Visits'}
+                    </span>
+                    <p className="text-[10px] text-gray-400 mt-1">
+                      Last: {customer.last_visit || 'Recent'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-purple-50 flex items-center gap-2">
+                  <a
+                    href={`tel:+91${customer.phone}`}
+                    className="flex-1 py-2 px-3 bg-green-50 hover:bg-green-100 active:scale-95 text-green-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Call Guest</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenDetails(customer.id)}
+                    className="py-2 px-4 bg-purple-50 hover:bg-purple-100 active:scale-95 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all"
+                  >
+                    <span>History</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* CUSTOMER DETAILS BOTTOM SHEET */}
+      {selectedCustomerId && (
+        <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
+          <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+              <h3 className="font-black text-base text-brand-900">Customer Profile</h3>
+              <button
+                type="button"
+                onClick={() => setSelectedCustomerId(null)}
+                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500"
+              >
+                ✕
+              </button>
+            </div>
+
+            {isLoadingDetails || !customerDetails ? (
+              <div className="py-12 flex items-center justify-center text-brand-600">
+                <Loader2 className="w-6 h-6 animate-spin" />
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs">
+                {/* Profile Box */}
+                <div className="bg-purple-50/60 border border-purple-100 rounded-2xl p-4 text-center">
+                  <div className="w-12 h-12 rounded-full bg-brand-600 text-white font-bold text-base flex items-center justify-center mx-auto mb-2">
+                    {customerDetails.customer.full_name.charAt(0).toUpperCase()}
+                  </div>
+                  <h4 className="font-bold text-base text-brand-900">
+                    {customerDetails.customer.full_name}
+                  </h4>
+                  <p className="text-xs text-gray-600 font-mono mt-0.5">
+                    +91 {customerDetails.customer.phone}
+                  </p>
+
+                  <a
+                    href={`tel:+91${customerDetails.customer.phone}`}
+                    className="inline-flex items-center justify-center gap-1.5 mt-3 px-4 py-2 bg-green-600 text-white rounded-xl font-bold text-xs shadow-sm active:scale-95 transition-all"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Call Now</span>
+                  </a>
+                </div>
+
+                {/* Visit History */}
+                <div className="space-y-2">
+                  <h4 className="font-bold text-xs text-gray-700">
+                    Booking History ({customerDetails.bookings.length})
+                  </h4>
+
+                  {customerDetails.bookings.length === 0 ? (
+                    <p className="text-gray-500 py-2">No past records found.</p>
+                  ) : (
+                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      {customerDetails.bookings.map((b) => (
+                        <div
+                          key={b.id}
+                          className="bg-white border border-purple-100 rounded-xl p-3 shadow-sm flex items-center justify-between"
+                        >
+                          <div>
+                            <span className="font-bold text-xs text-brand-900 block">
+                              {b.service?.name}
+                            </span>
+                            <span className="text-[10px] text-gray-500">
+                              {b.appointment_date} at {formatTime12h(b.start_time)}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                              b.status === 'completed'
+                                ? 'bg-blue-50 text-blue-700'
+                                : b.status === 'confirmed'
+                                ? 'bg-green-50 text-green-700'
+                                : 'bg-red-50 text-red-600'
+                            }`}
+                          >
+                            {b.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { bookAppointment, getBookings } from '@/lib/storage';
+import { isValidIndianPhone, cleanPhoneNumber, isValidBookingDate, isTimeSlotExpired } from '@/lib/timezone';
+
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const date = searchParams.get('date') || undefined;
+    const status = searchParams.get('status') || undefined;
+    const query = searchParams.get('query') || undefined;
+
+    const bookings = await getBookings({ date, status, query });
+    return NextResponse.json({ success: true, bookings });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to fetch bookings' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { full_name, phone, service_id, appointment_date, start_time, notes } = body;
+
+    // 1. Validate full_name
+    if (!full_name || typeof full_name !== 'string' || full_name.trim().length < 2) {
+      return NextResponse.json(
+        { success: false, error: 'Please enter a valid customer name (at least 2 characters).' },
+        { status: 400 }
+      );
+    }
+
+    // 2. Validate phone number (Indian 10-digit mobile number)
+    if (!phone || !isValidIndianPhone(phone)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8, or 9).',
+        },
+        { status: 400 }
+      );
+    }
+
+    // 3. Validate service selection
+    if (!service_id) {
+      return NextResponse.json(
+        { success: false, error: 'Please select a salon service.' },
+        { status: 400 }
+      );
+    }
+
+    // 4. Validate appointment date (Strictly Today or Tomorrow)
+    if (!appointment_date || !isValidBookingDate(appointment_date)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Bookings are strictly restricted to Today and Tomorrow only.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // 5. Validate appointment time
+    if (!start_time) {
+      return NextResponse.json(
+        { success: false, error: 'Please choose an available appointment time slot.' },
+        { status: 400 }
+      );
+    }
+
+    // 6. Check if slot is expired for today
+    if (isTimeSlotExpired(appointment_date, start_time)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'The selected time slot has already passed for today. Please pick an upcoming time.',
+        },
+        { status: 400 }
+      );
+    }
+
+    // 7. Atomic reservation through booking engine
+    const cleanedPhone = cleanPhoneNumber(phone);
+    const result = await bookAppointment({
+      full_name: full_name.trim(),
+      phone: cleanedPhone,
+      service_id,
+      appointment_date,
+      start_time,
+      notes: notes?.trim(),
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        booking: result.booking,
+        cancellationToken: result.cancellationToken,
+      },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    const status = error.message?.includes('SLOT_FULL')
+      ? 409
+      : error.message?.includes('SLOT_BLOCKED') || error.message?.includes('PAST_TIME_SLOT')
+      ? 400
+      : 500;
+
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to complete booking' },
+      { status }
+    );
+  }
+}
