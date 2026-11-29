@@ -27,18 +27,34 @@
   ],
   "customers": [
     {
-      "id": "cust_1795947790413",
-      "full_name": "Rohit Roy",
-      "phone": "9831098765",
-      "created_at": "2026-11-29T10:23:10.413Z",
-      "updated_at": "2026-11-29T10:23:10.413Z"
+      "id": "cust_1795958022152_0.8985507340622149",
+      "full_name": "Rahul Sharma",
+      "phone": "9876543210",
+      "created_at": "2026-11-29T13:13:42.152Z"
     },
     {
-      "id": "cust_1795950813400",
-      "full_name": "SUBHAMOY SAHA",
-      "phone": "8391008143",
-      "created_at": "2026-11-29T11:13:33.400Z",
-      "updated_at": "2026-11-29T11:13:33.400Z"
+      "id": "cust_1795958022163_0.9408578669666643",
+      "full_name": "Guest Two",
+      "phone": "9876543211",
+      "created_at": "2026-11-29T13:13:42.163Z"
+    },
+    {
+      "id": "cust_1795958022167_0.02899400650965145",
+      "full_name": "Guest Three",
+      "phone": "9876543212",
+      "created_at": "2026-11-29T13:13:42.167Z"
+    },
+    {
+      "id": "cust_1795958022171_0.279761432348985",
+      "full_name": "Guest Four",
+      "phone": "9876543213",
+      "created_at": "2026-11-29T13:13:42.171Z"
+    },
+    {
+      "id": "cust_1795958022204_0.4706181476473277",
+      "full_name": "Slot Filler",
+      "phone": "9876543290",
+      "created_at": "2026-11-29T13:13:42.204Z"
     }
   ],
   "timeSlots": [
@@ -217,66 +233,195 @@
       "end_time": "21:00",
       "capacity": 1,
       "is_active": true
+    },
+    {
+      "id": "slot_2026-11-29_1201",
+      "slot_date": "2026-11-29",
+      "slot_number": 2,
+      "label": "12:01 PM – 2:00 PM",
+      "start_time": "12:01",
+      "end_time": "14:00",
+      "capacity": 4,
+      "is_active": true,
+      "booked_count": 0,
+      "available_capacity": 4,
+      "is_full": false
+    },
+    {
+      "id": "slot_2026-11-30_1201",
+      "slot_date": "2026-11-30",
+      "slot_number": 2,
+      "label": "12:01 PM – 2:00 PM",
+      "start_time": "12:01",
+      "end_time": "14:00",
+      "capacity": 4,
+      "is_active": true,
+      "booked_count": 0,
+      "available_capacity": 4,
+      "is_full": false
     }
   ],
   "bookings": [
     {
-      "id": "bk_1795947790413",
-      "booking_reference": "FZ-E5L7H2",
-      "customer_id": "cust_1795947790413",
+      "id": "bk_1795958032041_0.70481890773609",
+      "booking_reference": "FZ-PJCXAG",
+      "customer_id": "cust_1795958022152_0.8985507340622149",
       "service_id": "s1",
       "appointment_date": "2026-11-30",
-      "start_time": "11:00",
-      "end_time": "11:30",
-      "status": "cancelled",
-      "cancellation_token_hash": "9ca474460204133334ed2ed787692a34d1b9d1693ae7ef089e584e6c2a65ecf8",
-      "notes": "First time visit",
-      "created_at": "2026-11-29T10:23:10.413Z",
-      "updated_at": "2026-11-29T10:23:10.436Z",
+      "start_time": "10:00",
+      "end_time": "12:00",
+      "slot_label": "10:00 AM – 12:00 PM",
+      "status": "confirmed",
+      "cancellation_token_hash": "c67eb6f971bf900bd8b206ee51abc4e46a9e960806318f9a8b98b37085ca636b",
+      "created_at": "2026-11-29T13:13:52.041Z",
       "customer": {
-        "id": "cust_1795947790413",
-        "full_name": "Rohit Roy",
-        "phone": "9831098765",
-        "created_at": "2026-11-29T10:23:10.413Z",
-        "updated_at": "2026-11-29T10:23:10.413Z"
+        "id": "cust_1795958022152_0.8985507340622149",
+        "full_name": "Rahul Sharma",
+        "phone": "9876543210",
+        "created_at": "2026-11-29T13:13:42.152Z"
       },
-      "service": {
-        "id": "s1",
-        "name": "Hair Cut",
-        "description": "Precision haircut, hair wash, and professional blow-dry styling",
-        "duration_minutes": 30,
-        "price": 250,
-        "is_active": true
-      }
+      "services": [
+        {
+          "id": "s1",
+          "name": "Hair Cut",
+          "description": "Precision haircut, hair wash, and professional blow-dry styling",
+          "duration_minutes": 30,
+          "price": 250,
+          "is_active": true
+        },
+        {
+          "id": "s2",
+          "name": "Beard",
+          "description": "Beard shaping, trim, hot towel cleanse, and nourishing beard oil",
+          "duration_minutes": 20,
+          "price": 150,
+          "is_active": true
+        },
+        {
+          "id": "s3",
+          "name": "Facial",
+          "description": "Deep cleansing, gentle exfoliating scrub, face massage, and glow mask",
+          "duration_minutes": 45,
+          "price": 600,
+          "is_active": true
+        }
+      ]
     },
     {
-      "id": "bk_1795950813400",
-      "booking_reference": "FZ-3JDS6F",
-      "customer_id": "cust_1795950813400",
+      "id": "bk_1795958032055_0.618769992206398",
+      "booking_reference": "FZ-KZ9E4E",
+      "customer_id": "cust_1795958022163_0.9408578669666643",
       "service_id": "s1",
-      "appointment_date": "2026-11-29",
-      "start_time": "17:00",
-      "end_time": "17:30",
+      "appointment_date": "2026-11-30",
+      "start_time": "10:00",
+      "end_time": "12:00",
+      "slot_label": "10:00 AM – 12:00 PM",
       "status": "confirmed",
-      "cancellation_token_hash": "4e2d0f6f4622170deff7fafa2b2a26ac2025bd3be297aff4565d73c1a9f02972",
-      "notes": "",
-      "created_at": "2026-11-29T11:13:33.400Z",
-      "updated_at": "2026-11-29T11:13:33.400Z",
+      "cancellation_token_hash": "245d352e39611af4a41cb245ec8dca51564ad7c5442523ddf304899d869036b0",
+      "created_at": "2026-11-29T13:13:52.055Z",
       "customer": {
-        "id": "cust_1795950813400",
-        "full_name": "SUBHAMOY SAHA",
-        "phone": "8391008143",
-        "created_at": "2026-11-29T11:13:33.400Z",
-        "updated_at": "2026-11-29T11:13:33.400Z"
+        "id": "cust_1795958022163_0.9408578669666643",
+        "full_name": "Guest Two",
+        "phone": "9876543211",
+        "created_at": "2026-11-29T13:13:42.163Z"
       },
-      "service": {
-        "id": "s1",
-        "name": "Hair Cut",
-        "description": "Precision haircut, hair wash, and professional blow-dry styling",
-        "duration_minutes": 30,
-        "price": 250,
-        "is_active": true
-      }
+      "services": [
+        {
+          "id": "s1",
+          "name": "Hair Cut",
+          "description": "Precision haircut, hair wash, and professional blow-dry styling",
+          "duration_minutes": 30,
+          "price": 250,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "id": "bk_1795958032059_0.22755886346529008",
+      "booking_reference": "FZ-VGTR48",
+      "customer_id": "cust_1795958022167_0.02899400650965145",
+      "service_id": "s2",
+      "appointment_date": "2026-11-30",
+      "start_time": "10:00",
+      "end_time": "12:00",
+      "slot_label": "10:00 AM – 12:00 PM",
+      "status": "confirmed",
+      "cancellation_token_hash": "c5d1e11b14dc35f433c4b8e76d41102d55bf6f11d2692a18d5c1225436574e99",
+      "created_at": "2026-11-29T13:13:52.059Z",
+      "customer": {
+        "id": "cust_1795958022167_0.02899400650965145",
+        "full_name": "Guest Three",
+        "phone": "9876543212",
+        "created_at": "2026-11-29T13:13:42.167Z"
+      },
+      "services": [
+        {
+          "id": "s2",
+          "name": "Beard",
+          "description": "Beard shaping, trim, hot towel cleanse, and nourishing beard oil",
+          "duration_minutes": 20,
+          "price": 150,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "id": "bk_1795958032064_0.7782128882341736",
+      "booking_reference": "FZ-PGN987",
+      "customer_id": "cust_1795958022171_0.279761432348985",
+      "service_id": "s3",
+      "appointment_date": "2026-11-30",
+      "start_time": "10:00",
+      "end_time": "12:00",
+      "slot_label": "10:00 AM – 12:00 PM",
+      "status": "cancelled",
+      "cancellation_token_hash": "bfa053e1db15e48b195acde0e88ed76326d7ffaf824b753184554ee736b3a79f",
+      "created_at": "2026-11-29T13:13:52.064Z",
+      "customer": {
+        "id": "cust_1795958022171_0.279761432348985",
+        "full_name": "Guest Four",
+        "phone": "9876543213",
+        "created_at": "2026-11-29T13:13:42.171Z"
+      },
+      "services": [
+        {
+          "id": "s3",
+          "name": "Facial",
+          "description": "Deep cleansing, gentle exfoliating scrub, face massage, and glow mask",
+          "duration_minutes": 45,
+          "price": 600,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "id": "bk_1795958032097_0.9538149552534751",
+      "booking_reference": "FZ-Q3UV57",
+      "customer_id": "cust_1795958022204_0.4706181476473277",
+      "service_id": "s1",
+      "appointment_date": "2026-11-30",
+      "start_time": "10:00",
+      "end_time": "12:00",
+      "slot_label": "10:00 AM – 12:00 PM",
+      "status": "confirmed",
+      "cancellation_token_hash": "aa230b2a888dbb7731f72a74c62ebd0be50e65fb2e70437e24e9286de6cf0808",
+      "created_at": "2026-11-29T13:13:52.097Z",
+      "customer": {
+        "id": "cust_1795958022204_0.4706181476473277",
+        "full_name": "Slot Filler",
+        "phone": "9876543290",
+        "created_at": "2026-11-29T13:13:42.204Z"
+      },
+      "services": [
+        {
+          "id": "s1",
+          "name": "Hair Cut",
+          "description": "Precision haircut, hair wash, and professional blow-dry styling",
+          "duration_minutes": 30,
+          "price": 250,
+          "is_active": true
+        }
+      ]
     }
   ],
   "blockedSlots": [],
@@ -296,5 +441,63 @@
     "slot_interval_minutes": 60,
     "appointment_duration_minutes": 30,
     "default_capacity": 1
-  }
+  },
+  "bookingServices": [
+    {
+      "booking_id": "bk_1795958022153_0.32566200288411695",
+      "service_id": "s1"
+    },
+    {
+      "booking_id": "bk_1795958022153_0.32566200288411695",
+      "service_id": "s2"
+    },
+    {
+      "booking_id": "bk_1795958022153_0.32566200288411695",
+      "service_id": "s3"
+    },
+    {
+      "booking_id": "bk_1795958022164_0.2841433090637414",
+      "service_id": "s1"
+    },
+    {
+      "booking_id": "bk_1795958022167_0.32699799772765126",
+      "service_id": "s2"
+    },
+    {
+      "booking_id": "bk_1795958022172_0.856870191571097",
+      "service_id": "s3"
+    },
+    {
+      "booking_id": "bk_1795958022204_0.023052967773255717",
+      "service_id": "s1"
+    },
+    {
+      "booking_id": "bk_1795958032041_0.70481890773609",
+      "service_id": "s1"
+    },
+    {
+      "booking_id": "bk_1795958032041_0.70481890773609",
+      "service_id": "s2"
+    },
+    {
+      "booking_id": "bk_1795958032041_0.70481890773609",
+      "service_id": "s3"
+    },
+    {
+      "booking_id": "bk_1795958032055_0.618769992206398",
+      "service_id": "s1"
+    },
+    {
+      "booking_id": "bk_1795958032059_0.22755886346529008",
+      "service_id": "s2"
+    },
+    {
+      "booking_id": "bk_1795958032064_0.7782128882341736",
+      "service_id": "s3"
+    },
+    {
+      "booking_id": "bk_1795958032097_0.9538149552534751",
+      "service_id": "s1"
+    }
+  ]
 }

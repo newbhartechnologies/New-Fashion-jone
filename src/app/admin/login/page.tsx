@@ -109,7 +109,7 @@ function AdminLoginForm() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder=""
                 className="w-full pl-10 pr-3 py-2.5 bg-purple-50/40 border border-purple-200/80 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-all"
               />
             </div>
@@ -134,18 +134,7 @@ function AdminLoginForm() {
           </button>
         </form>
 
-        <div className="p-3 bg-purple-50/70 rounded-xl border border-purple-100 text-[11px] text-gray-600 space-y-1">
-          <p className="font-semibold text-brand-900 flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-brand-600" />
-            Default Demo Credentials:
-          </p>
-          <p>
-            Email: <code className="font-mono text-brand-700">admin@fashionzone.com</code>
-          </p>
-          <p>
-            Password: <code className="font-mono text-brand-700">adminpassword123</code>
-          </p>
-        </div>
+
       </div>
 
       {/* Back to Customer Site */}
