@@ -11,7 +11,7 @@ function AdminLoginForm() {
   const redirectPath = searchParams.get('redirect') || '/admin';
 
   const [email, setEmail] = useState('admin@fashionzone.com');
-  const [password, setPassword] = useState('adminpassword123');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
