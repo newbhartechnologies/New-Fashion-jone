@@ -28,7 +28,7 @@ if (native) {
   await new Promise((done, fail) => socket.close(error => error ? fail(error) : done()));
   cluster = new driver.default({
     databaseDir, port, password: crypto.randomUUID(), persistent: true,
-    onLog: () => {}, postgresFlags: ['-h', '127.0.0.1'],
+    onLog: () => {}, postgresFlags: ['-h', '127.0.0.1', '-c', 'max_connections=120'],
   });
   await cluster.initialise();
   await cluster.start();
@@ -42,7 +42,8 @@ if (native) {
   db.exec = sql => db.query(sql);
   db.close = () => db.end();
 } else {
-  db = new driver.PGlite();
+  const { btree_gist } = await import(new URL('./contrib/btree_gist.js', pathToFileURL(runtime)));
+  db = new driver.PGlite({ extensions: { btree_gist } });
 }
 const query = async (sql, params) => (await db.query(sql, params)).rows;
 const scalar = async (sql, params) => (await query(sql, params))[0]?.value;
@@ -51,10 +52,33 @@ const actor = crypto.randomUUID();
 try {
   await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;');
   const migrations = new URL('../supabase/migrations/', import.meta.url);
+  const capacityMigration = '20261201000600_prevent_double_bookings.sql';
   for (const file of (await readdir(migrations)).filter(file => file.endsWith('.sql')).sort()) {
+    if (file === capacityMigration) {
+      await db.exec(`
+        INSERT INTO public.time_slots(slot_date,start_time,end_time,capacity)
+        VALUES ((now() AT TIME ZONE 'Asia/Kolkata')::date + 100, '09:00','09:30',1);
+        WITH customer AS (
+          INSERT INTO public.customers(full_name,phone) VALUES ('Backfill fixture','9999999997') RETURNING id
+        ), service AS (SELECT id FROM public.services LIMIT 1)
+        INSERT INTO public.bookings(booking_reference,customer_id,service_id,appointment_date,
+          start_time,end_time,status,cancellation_token_hash)
+        SELECT fixture.reference, customer.id, service.id,
+          (now() AT TIME ZONE 'Asia/Kolkata')::date + fixture.day,
+          '09:00','09:30','confirmed','test'
+        FROM customer, service, (VALUES ('BACKFILL-LIVE', 100), ('BACKFILL-HISTORY', -1)) AS fixture(reference, day);
+      `);
+    }
     const sql = await readFile(new URL(file, migrations), 'utf8');
-    // This runtime supplies gen_random_uuid in core. The migrations also enable extensions on Supabase.
-    await db.exec(native ? sql : sql.replace(/^CREATE EXTENSION IF NOT EXISTS .*;$/gm, ''));
+    // PGlite supplies gen_random_uuid in core and loads btree_gist as a contrib extension.
+    await db.exec(native ? sql : sql.replace(/^CREATE EXTENSION IF NOT EXISTS "(pgcrypto|uuid-ossp)";$/gmi, ''));
+    if (file === capacityMigration) {
+      assert.deepEqual(await query(`SELECT booking_reference, capacity_unit FROM public.bookings
+        WHERE booking_reference LIKE 'BACKFILL-%' ORDER BY booking_reference`), [
+        { booking_reference: 'BACKFILL-HISTORY', capacity_unit: null },
+        { booking_reference: 'BACKFILL-LIVE', capacity_unit: 1 },
+      ]);
+    }
   }
   const today = await scalar("SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date)::text AS value");
   const first = shiftDay(today, 1);
@@ -65,6 +89,11 @@ try {
   const service = await scalar('SELECT id AS value FROM public.services LIMIT 1');
   const customer = await scalar("INSERT INTO public.customers(full_name, phone) VALUES ('Closure Fixture', '9999999999') RETURNING id AS value");
   async function booking(date, status, time = '10:00') {
+    if (status === 'confirmed' && time === '10:00') {
+      const closed = await scalar('SELECT EXISTS (SELECT 1 FROM public.store_closures WHERE closure_date = $1 AND is_active) AS value', [date]);
+      if (!closed) await query(`INSERT INTO public.time_slots(slot_date,start_time,end_time,capacity)
+        VALUES ($1,'10:00','11:00',3) ON CONFLICT (slot_date,start_time) DO NOTHING`, [date]);
+    }
     return scalar(`INSERT INTO public.bookings(booking_reference, customer_id, service_id, appointment_date,
       start_time, end_time, status, cancellation_token_hash) VALUES ($1,$2,$3,$4,$5,'11:00',$6,'test') RETURNING id AS value`,
     [crypto.randomUUID().slice(0, 30), customer, service, date, time, status]);
@@ -84,7 +113,6 @@ try {
   const cancelled = await booking(first, 'cancelled', '12:00');
   const unaffected = await booking(outside, 'confirmed');
   await query("UPDATE public.bookings SET paid_at = now(), paid_amount = 250 WHERE id = $1", [completed]);
-  await query("INSERT INTO public.time_slots(slot_date,start_time,end_time,capacity) VALUES ($1,'10:00','11:00',3)", [first]);
   await query("INSERT INTO public.blocked_slots(slot_date,start_time,end_time,reason) VALUES ($1,'10:00','11:00','Fixture block')", [first]);
 
   const original = await preview(range);
@@ -167,7 +195,71 @@ try {
   await db.exec('DROP TRIGGER reject_test_closure_audit ON public.store_closure_changes;');
   console.log('Isolated PostgreSQL migration, permissions, preview, cancellation, reopening, audit and income checks passed');
 
+  const capacityConflict = error => error?.code === '23P01' || /^SLOT_FULL:/.test(error?.message ?? '');
+  await query("UPDATE public.services SET duration_minutes = 60 WHERE id = $1", [service]);
+  await query(`INSERT INTO public.time_slots(slot_date,start_time,end_time,capacity)
+    VALUES ($1,'16:00','16:30',1), ($1,'16:30','17:00',1), ($1,'17:00','17:30',1),
+      ($1,'18:00','18:30',3), ($1,'18:30','19:00',3), ($1,'19:00','19:30',3)`, [first]);
+  let sequence = 0;
+  const reserveCapacity = (client, start, phone = String(8000000000 + ++sequence)) => client.query(
+    'SELECT public.book_appointment_atomic($1,$2,$3::uuid[],$4,$5,$6,$7,$8) AS value',
+    ['Capacity fixture', phone, [service], first, start, crypto.randomUUID().slice(0, 30), 'test', null]
+  ).then(result => result.rows[0].value);
+  const long = await reserveCapacity(db, '16:00');
+  assert.equal(long.end_time, '17:00:00');
+  await assert.rejects(reserveCapacity(db, '16:30'), capacityConflict);
+  assert.deepEqual((await query('SELECT public.get_full_salon_slots($1, 60)::text AS start', [first]))
+    .map(row => row.start).filter(time => time.startsWith('16:')).sort(), ['16:00:00', '16:30:00']);
+  assert.ok(await reserveCapacity(db, '17:00'));
+  await query("UPDATE public.bookings SET status = 'cancelled' WHERE id = $1", [long.booking_id]);
+  const replacement = await reserveCapacity(db, '16:00');
+  await assert.rejects(query("UPDATE public.bookings SET status = 'confirmed' WHERE id = $1", [long.booking_id]), capacityConflict);
+  await query('SELECT public.archive_booking($1)', [replacement.booking_id]);
+  await query("UPDATE public.bookings SET status = 'confirmed' WHERE id = $1", [long.booking_id]);
+  assert.equal(await scalar('SELECT capacity_unit AS value FROM public.bookings WHERE id = $1', [long.booking_id]), 1);
+  await db.exec('ALTER TABLE public.bookings DISABLE TRIGGER reserve_salon_booking_capacity');
+  try {
+    await assert.rejects(query(`INSERT INTO public.bookings(booking_reference, customer_id, service_id,
+      appointment_date, start_time, end_time, status, cancellation_token_hash, capacity_unit)
+      VALUES ('CONSTRAINT-TEST',$1,$2,$3,'16:30','17:15','confirmed','test',1)`, [customer, service, first]),
+    { code: '23P01', constraint: 'bookings_capacity_no_overlap' });
+  } finally {
+    await db.exec('ALTER TABLE public.bookings ENABLE TRIGGER reserve_salon_booking_capacity');
+  }
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec('SET ROLE ' + role);
+    await assert.rejects(query('SELECT public.get_full_salon_slots($1, 60)', [first]), { code: '42501' });
+    await db.exec('RESET ROLE');
+  }
+  console.log('Duration, boundary, exclusion constraint, permissions, cancellation and reconfirmation checks passed');
+
   if (cluster) {
+    for (const [count, capacity] of [[2, 1], [10, 3], [50, 3], [100, 3]]) {
+      const clients = Array.from({ length: count }, () => cluster.getPgClient('postgres', '127.0.0.1'));
+      const starts = capacity === 1 ? ['16:00', '16:30'] : ['18:00', '18:30'];
+      await query("UPDATE public.bookings SET status = 'cancelled' WHERE appointment_date = $1 AND start_time >= '16:00'", [first]);
+      try {
+        await Promise.all(clients.map(async client => {
+          await client.connect();
+          await client.query('SET ROLE service_role');
+        }));
+        const outcomes = await Promise.allSettled(clients.map((client, index) =>
+          reserveCapacity(client, starts[index % starts.length])));
+        const confirmed = outcomes.filter(result => result.status === 'fulfilled');
+        const rejected = outcomes.filter(result => result.status === 'rejected');
+        assert.equal(confirmed.length, capacity, rejected.map(result => result.reason.message).slice(0, 5).join('\n'));
+        assert.ok(rejected.every(result => capacityConflict(result.reason)));
+        const persisted = await query(`SELECT b.capacity_unit FROM public.bookings b
+          JOIN public.slot_bookings sb ON sb.booking_id = b.id
+          WHERE b.appointment_date = $1 AND b.status = 'confirmed' AND b.start_time = ANY($2::time[])`, [first, starts]);
+        assert.equal(persisted.length, capacity);
+        assert.equal(new Set(persisted.map(row => row.capacity_unit)).size, capacity);
+        console.log(`${count} concurrent booking requests: ${confirmed.length} confirmed, ${rejected.length} capacity conflicts`);
+      } finally {
+        await Promise.all(clients.map(client => client.end()));
+      }
+    }
+    await query("UPDATE public.bookings SET status = 'cancelled' WHERE appointment_date = $1 AND start_time >= '16:00'", [first]);
     const other = cluster.getPgClient('postgres', '127.0.0.1');
     await other.connect();
     const raceDate = first;

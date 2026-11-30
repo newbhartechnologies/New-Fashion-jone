@@ -2,7 +2,7 @@
 
 import { displayDay, shiftDay, type PublicClosure } from '@/lib/closure-dates';
 
-import { useState, useEffect, useMemo, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -17,9 +17,12 @@ import {
   User,
   Phone,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { Service, TimeSlot } from '@/types';
 import { formatTime12h, isValidIndianPhone } from '@/lib/timezone';
+import { SLOT_CONFLICT_MESSAGE } from '@/lib/booking-conflict';
+import styles from './booking-notice.module.css';
 
 function BookPageContent() {
   const router = useRouter();
@@ -48,8 +51,56 @@ function BookPageContent() {
   const [isLoadingServices, setIsLoadingServices] = useState(true);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitInFlight = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showSlotConflict, setShowSlotConflict] = useState(false);
+  const conflictDialog = useRef<HTMLDialogElement>(null);
+  const chooseSlotButton = useRef<HTMLButtonElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const timeSlotsHeading = useRef<HTMLHeadingElement>(null);
   const [validationErrors, setValidationErrors] = useState<{ [key: string]: string }>({});
+  const selectedServices = useMemo(
+    () => services.filter((service) => selectedServiceIds.includes(service.id)),
+    [services, selectedServiceIds]
+  );
+  const totalPrice = selectedServices.reduce((total, service) => total + service.price, 0);
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration_minutes, 0);
+  const [slotRevision, setSlotRevision] = useState(0);
+
+  useEffect(() => {
+    const dialog = conflictDialog.current;
+    if (!showSlotConflict || !dialog) return;
+
+    const { documentElement, body } = document;
+    const rootOverflow = documentElement.style.overflow;
+    const bodyOverflow = body.style.overflow;
+    documentElement.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    dialog.showModal();
+    chooseSlotButton.current?.focus({ preventScroll: true });
+
+    return () => {
+      dialog.close();
+      documentElement.style.overflow = rootOverflow;
+      body.style.overflow = bodyOverflow;
+    };
+  }, [showSlotConflict]);
+
+  function dismissSlotConflict(chooseAnotherSlot = false) {
+    conflictDialog.current?.close();
+    setShowSlotConflict(false);
+    const heading = timeSlotsHeading.current;
+    if (chooseAnotherSlot) {
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    } else {
+      const returnTarget = submitButton.current?.disabled ? heading : submitButton.current;
+      returnTarget?.focus({ preventScroll: true });
+    }
+  }
 
   // 1. Fetch active services
   useEffect(() => {
@@ -78,15 +129,23 @@ function BookPageContent() {
   // 2. Fetch slots and allowed days
   useEffect(() => {
     const controller = new AbortController();
+    let latestRequest = 0;
     async function fetchSlots() {
+      const request = ++latestRequest;
       try {
         setIsLoadingSlots(true);
-        const url = selectedDate ? `/api/slots?date=${selectedDate}` : '/api/slots';
-        const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        const params = new URLSearchParams();
+        if (selectedDate) params.set('date', selectedDate);
+        if (totalDuration > 0) params.set('duration', String(totalDuration));
+        const res = await fetch(`/api/slots?${params}`, { cache: 'no-store', signal: controller.signal });
         const data = await res.json();
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || request !== latestRequest) return;
         if (data.success) {
           setSlots(data.slots || []);
+          setSelectedTime((time) => data.slots?.some((slot: TimeSlot) =>
+            slot.start_time.slice(0, 5) === time.slice(0, 5) && !slot.is_full_for_duration &&
+            !slot.is_expired && !slot.is_blocked && !slot.is_break && (slot.booked_count || 0) < slot.capacity
+          ) ? time : '');
           setClosedDates(data.closedDates || []);
           if (data.closedDates?.some((closure: PublicClosure) => closure.date === selectedDate)) setSelectedTime('');
           if (!selectedDate && data.allowedDays) {
@@ -96,12 +155,14 @@ function BookPageContent() {
             setAllowedDays(data.allowedDays);
           }
         } else {
-          setErrorMessage(data.error || 'Failed to load slots.');
+          setErrorMessage((current) => current ?? data.error ?? 'Failed to load slots.');
         }
       } catch (err) {
-        if (!controller.signal.aborted) setErrorMessage('Failed to load slots.');
+        if (!controller.signal.aborted && request === latestRequest) {
+          setErrorMessage((current) => current ?? 'Failed to load slots.');
+        }
       } finally {
-        if (!controller.signal.aborted) setIsLoadingSlots(false);
+        if (!controller.signal.aborted && request === latestRequest) setIsLoadingSlots(false);
       }
     }
     fetchSlots();
@@ -113,14 +174,7 @@ function BookPageContent() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [selectedDate]);
-
-  const selectedServices = useMemo(
-    () => services.filter((service) => selectedServiceIds.includes(service.id)),
-    [services, selectedServiceIds]
-  );
-  const totalPrice = selectedServices.reduce((total, service) => total + service.price, 0);
-  const totalDuration = selectedServices.reduce((total, service) => total + service.duration_minutes, 0);
+  }, [selectedDate, totalDuration, slotRevision]);
 
   // Validate form before submission
   const validate = (): boolean => {
@@ -155,6 +209,7 @@ function BookPageContent() {
   // Handle Booking Submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitInFlight.current) return;
     setErrorMessage(null);
 
     if (!validate()) {
@@ -163,6 +218,8 @@ function BookPageContent() {
       return;
     }
 
+    submitInFlight.current = true;
+    let booked = false;
     try {
       setIsSubmitting(true);
       const res = await fetch('/api/bookings', {
@@ -181,6 +238,13 @@ function BookPageContent() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
+        if (res.status === 409 && data.code === 'SLOT_FULL') {
+          setSelectedTime('');
+          setSlotRevision((revision) => revision + 1);
+          setShowSlotConflict(true);
+          return;
+        }
+
         const message = data.error || 'Could not complete your booking. Please try another slot.';
         const diagnostics = process.env.NODE_ENV === 'development' ? data.diagnostics : undefined;
         setErrorMessage(diagnostics
@@ -192,15 +256,8 @@ function BookPageContent() {
             ].join('\n')
           : message);
         if (res.status === 400 || res.status === 409) {
-          // Keep the submission error visible if refreshing availability also fails.
-          const refreshed = await fetch(`/api/slots?date=${selectedDate}`, { cache: 'no-store' })
-            .then((response) => response.json())
-            .catch(() => null);
-          if (refreshed?.success) {
-            setSlots(refreshed.slots || []);
-            setClosedDates(refreshed.closedDates || []);
-            if (data.code === 'STORE_CLOSED') setSelectedTime('');
-          }
+          if (res.status === 409) setSelectedTime('');
+          setSlotRevision((revision) => revision + 1);
         }
         return;
       }
@@ -212,10 +269,14 @@ function BookPageContent() {
       });
 
       router.push(`/booking/success?${queryParams.toString()}`);
+      booked = true;
     } catch (err: any) {
       setErrorMessage(err.message || 'Network error occurred. Please try again.');
     } finally {
-      setIsSubmitting(false);
+      if (!booked) {
+        submitInFlight.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -247,11 +308,49 @@ function BookPageContent() {
         <div className="mx-5 mt-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-xs text-red-700 animate-fadeIn">
           <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="font-semibold">Booking Notice</p>
+            <p className="font-semibold">Booking error</p>
             <p className="mt-0.5 whitespace-pre-wrap break-words">{errorMessage}</p>
           </div>
         </div>
       )}
+
+      <dialog
+        ref={conflictDialog}
+        className={styles.dialog}
+        role="alertdialog"
+        aria-labelledby="slot-conflict-title"
+        aria-describedby="slot-conflict-message"
+        onCancel={(event) => {
+          event.preventDefault();
+          dismissSlotConflict();
+        }}
+      >
+        <div className="relative px-5 pb-6 pt-8 text-center sm:px-8 sm:pb-8">
+          <button
+            type="button"
+            aria-label="Close booking notice"
+            onClick={() => dismissSlotConflict()}
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-red-700 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
+            <AlertCircle className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <h2 id="slot-conflict-title" className="mt-4 text-xl font-extrabold text-brand-900">Booking Notice</h2>
+          <p id="slot-conflict-message" className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-red-900">
+            {SLOT_CONFLICT_MESSAGE}
+          </p>
+          <button
+            ref={chooseSlotButton}
+            type="button"
+            onClick={() => dismissSlotConflict(true)}
+            className="mt-6 min-h-11 w-full rounded-xl bg-brand-800 px-5 py-3 text-sm font-bold text-white shadow-soft transition-colors hover:bg-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 sm:w-auto"
+          >
+            Choose Another Slot
+          </button>
+        </div>
+      </dialog>
 
       <form onSubmit={handleSubmit} className="px-5 pt-4 space-y-6">
         {/* STEP 1: Customer Details */}
@@ -539,14 +638,14 @@ function BookPageContent() {
         {/* STEP 4: Time Slot Selection */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-brand-900 flex items-center gap-2">
+            <h2 ref={timeSlotsHeading} tabIndex={-1} className="scroll-mt-24 text-sm font-bold text-brand-900 flex items-center gap-2">
               <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] flex items-center justify-center font-bold">
                 4
               </span>
               Select Time Slot
             </h2>
             <span className="text-xs text-gray-500">
-              {selectedClosure ? 0 : slots.filter((s) => !s.is_expired && !s.is_blocked && !s.is_break && (s.booked_count || 0) < s.capacity).length} slots open
+              {selectedClosure ? 0 : slots.filter((s) => !s.is_expired && !s.is_blocked && !s.is_break && !s.is_full_for_duration && (s.booked_count || 0) < s.capacity).length} slots open
             </span>
           </div>
 
@@ -577,7 +676,7 @@ function BookPageContent() {
             <div className="grid grid-cols-3 gap-2.5">
               {slots.map((slot) => {
                 const isSelected = selectedTime === slot.start_time;
-                const isFull = (slot.booked_count || 0) >= slot.capacity;
+                const isFull = slot.is_full_for_duration || (slot.booked_count || 0) >= slot.capacity;
                 const isDisabled = slot.is_expired || slot.is_blocked || slot.is_break || isFull;
 
                 let badgeLabel = 'Available';
@@ -672,6 +771,7 @@ function BookPageContent() {
 
         <button
           type="button"
+          ref={submitButton}
           onClick={handleSubmit}
           disabled={isSubmitting || isLoadingSlots || !!selectedClosure}
           className="w-full py-3.5 bg-gradient-to-r from-brand-600 to-brand-800 hover:from-brand-700 hover:to-brand-900 active:scale-[0.98] disabled:opacity-70 text-white rounded-xl font-bold text-sm shadow-soft flex items-center justify-center gap-2 transition-all"

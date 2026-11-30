@@ -84,6 +84,10 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the l
 
 ## Cloudflare Workers deployment
 
+Apply [the double-booking migration](supabase/migrations/20261201000600_prevent_double_bookings.sql) before deploying the Worker that requests duration-aware availability. The salon has no staff assignment table. Each slot's capacity defines which numbered salon resources can accept appointments starting at that time. A confirmed appointment holds one resource for its entire service duration, and another appointment can start at the exact end time. Cancellation, archival, and transitions out of confirmed status release capacity. The admin **New booking** link uses the existing booking form and reservation RPC.
+
+The migration assigns resources to existing confirmed appointments that have yet to end. It retains historical records and rolls back if a live appointment cannot be allocated. If that happens in staging, review the reported booking reference, its start slot capacity, and overlapping appointments before retrying. The migration takes a write-blocking table lock during the backfill and index creation, so schedule the production migration accordingly. The Worker continues to use the Supabase Data API over HTTPS. This feature uses PostgreSQL and the Supabase-supported `btree_gist` extension without adding paid infrastructure.
+
 For Store Closures, apply [migration 20261201000500](supabase/migrations/20261201000500_store_closures.sql) before rolling out the Worker that calls its RPCs. Verify the target Supabase project, its migration history, and its existing closure objects. If closure objects already exist, compare their definitions with the migration and reconcile the migration history before applying SQL. On staging, review `supabase db push --dry-run` before applying pending migrations. Use disposable staging bookings to verify a closure and a partial reopening, then take a backup and obtain approval before any production migration or deployment.
 
 Use the existing `new-fashion-jone` Worker, which serves the Next.js API routes through OpenNext. In **Settings → Builds**, set the repository root to `/`, select the Git branch carrying the changes, and set the build command to `npx opennextjs-cloudflare build` and deploy command to `npx opennextjs-cloudflare deploy`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the build and runtime. Set `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAIL` as runtime secrets in **Variables and Secrets**. The URL and both keys must belong to the same Supabase project. If using `NEXT_PUBLIC_APP_URL` for the QR fallback, set it to the public HTTPS origin at build time.
@@ -114,7 +118,7 @@ node scripts/test_server.mjs
 
 Set `SALON_TEST_URL` to target another preview. For booking and admin tests against a disposable staging database, set `SALON_TEST_STAGING_WRITES=true` along with `SALON_TEST_ADMIN_EMAIL`, `SALON_TEST_ADMIN_PASSWORD`, and `SALON_TEST_PHONE`. The test creates and cancels a staging booking and retains the cancelled record.
 
-The Store Closures regression suite creates its own PostgreSQL database from the repository migrations. Run it on Node.js 24 or newer with PGlite for calendar and transaction coverage. The native Windows runner also checks simultaneous booking and closure transactions through two independent connections.
+The PostgreSQL regression suite creates its own database from the repository migrations. Run it on Node.js 24 or newer with PGlite for calendar, duration, exclusion, cancellation and transaction coverage. The native runner also tests 2, 10, 50 and 100 simultaneous booking RPC calls over independent PostgreSQL connections, plus the two-session booking versus store closure race.
 
 ```bash
 npm install --prefix .wrangler/closure-verification --no-save --no-package-lock @electric-sql/pglite@0.6.1

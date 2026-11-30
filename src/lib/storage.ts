@@ -363,26 +363,58 @@ export async function deleteBreakTime(id: string): Promise<boolean> {
 // TIME SLOTS & AVAILABILITY
 // ----------------------------------------------------------------------
 
-export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
+async function ensureDatabaseSchedule(client: NonNullable<ReturnType<typeof getDatabase>>, dateISO: string) {
+  const readSlots = () => client.from('time_slots').select('*').eq('slot_date', dateISO).order('start_time').throwOnError();
+  const { data: slots } = await readSlots();
+  if (slots?.length) return slots;
+  const defaults = generateDefaultSlotsForDate(dateISO, await getSettings());
+  if (!defaults.length) return [];
+  await client.rpc('replace_salon_schedule', {
+    p_date: dateISO,
+    p_slots: defaults.map(({ start_time, end_time, capacity }) => ({ start_time, end_time, capacity })),
+    p_only_if_missing: true,
+  }).throwOnError();
+  return (await readSlots()).data ?? [];
+}
+
+function localCapacityUnit(bookings: Booking[], date: string, start: string, end: string, capacity: number, ignore?: string) {
+  const overlaps = bookings.filter((booking) => booking.id !== ignore && booking.appointment_date === date &&
+    booking.status === 'confirmed' && !booking.deleted_at &&
+    booking.start_time.slice(0, 5) < end && booking.end_time.slice(0, 5) > start);
+  const used = new Set(overlaps.flatMap((booking) => booking.capacity_unit ? [booking.capacity_unit] : []));
+  // Local JSON files written before capacity allocation still count toward occupancy.
+  for (const booking of overlaps) {
+    if (booking.capacity_unit) continue;
+    let unit = 1;
+    while (used.has(unit)) unit++;
+    used.add(unit);
+  }
+  let unit = 1;
+  while (used.has(unit)) unit++;
+  return unit <= capacity ? unit : null;
+}
+
+function localEndTime(start: string, duration: number) {
+  const [hour, minute] = start.split(':').map(Number);
+  const end = hour * 60 + minute + duration;
+  if (end >= 24 * 60) return null;
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+}
+
+export async function getSlotsForDate(dateISO: string, duration?: number): Promise<TimeSlot[]> {
   const client = getDatabase();
   if (client) {
     if (!isValidBookingDate(dateISO)) return [];
-    let { data: slots } = await client.from('time_slots').select('*').eq('slot_date', dateISO).order('start_time').throwOnError();
-    if (!slots?.length) {
-      const defaults = generateDefaultSlotsForDate(dateISO, await getSettings());
-      if (!defaults.length) return [];
-      await client.rpc('replace_salon_schedule', {
-        p_date: dateISO,
-        p_slots: defaults.map(({ start_time, end_time, capacity }) => ({ start_time, end_time, capacity })),
-        p_only_if_missing: true,
-      }).throwOnError();
-      ({ data: slots } = await client.from('time_slots').select('*').eq('slot_date', dateISO).order('start_time').throwOnError());
-    }
-    const [blocks, breaks, bookings] = await Promise.all([
+    const slots = await ensureDatabaseSchedule(client, dateISO);
+    const [blocks, breaks, bookings, fullSlots] = await Promise.all([
       client.from('blocked_slots').select('start_time, reason').eq('slot_date', dateISO).throwOnError(),
       getBreakTimes(),
       client.from('bookings').select('start_time').eq('appointment_date', dateISO).eq('status', 'confirmed').throwOnError(),
+      duration === undefined ? null : client.rpc('get_full_salon_slots', {
+        p_date: dateISO, p_duration: duration,
+      }).throwOnError(),
     ]);
+    const fullStarts = new Set<string>(fullSlots?.data ?? []);
     return (slots ?? []).filter((slot) => slot.is_active).map((slot) => {
       const block = blocks.data?.find((entry) => entry.start_time === slot.start_time);
       const pause = breaks.find((entry) => entry.is_active && (!entry.slot_date || entry.slot_date === dateISO)
@@ -390,6 +422,7 @@ export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
       return {
         ...slot,
         booked_count: bookings.data?.filter((booking) => booking.start_time === slot.start_time).length ?? 0,
+        is_full_for_duration: duration === undefined ? undefined : fullStarts.has(slot.start_time),
         is_blocked: Boolean(block),
         block_reason: block?.reason,
         is_break: Boolean(pause),
@@ -441,10 +474,13 @@ export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
       });
 
       const isExpired = isTimeSlotExpired(dateISO, slot.start_time);
+      const end = duration === undefined ? null : localEndTime(slot.start_time, duration);
 
       return {
         ...slot,
         booked_count: bookedCount,
+        is_full_for_duration: duration === undefined ? undefined : !end ||
+          localCapacityUnit(db.bookings, dateISO, slot.start_time.slice(0, 5), end, slot.capacity) === null,
         is_blocked: !!blockedItem,
         block_reason: blockedItem?.reason,
         is_break: !!breakItem,
@@ -514,7 +550,7 @@ export function getSlotSummary(slots: TimeSlot[]): SlotAvailabilitySummary {
   for (const slot of slots) {
     if (slot.is_blocked || slot.is_break) {
       blocked++;
-    } else if ((slot.booked_count || 0) >= slot.capacity) {
+    } else if (slot.is_full_for_duration || (slot.booked_count || 0) >= slot.capacity) {
       booked++;
     } else if (!slot.is_expired) {
       available++;
@@ -730,7 +766,7 @@ export async function bookAppointment(request: BookingRequest): Promise<{
     if (serviceIds.some((id) => !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))) {
       throw new Error('INVALID_SERVICE: Selected salon service is unavailable.');
     }
-    await getSlotsForDate(request.appointment_date);
+    if (isValidBookingDate(request.appointment_date)) await ensureDatabaseSchedule(client, request.appointment_date);
     const cancellationToken = generateToken();
     const reference = generateBookingReference();
     const { data } = await client.rpc('book_appointment_atomic', {
@@ -783,14 +819,10 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       return service;
     });
     const duration = services.reduce((total, service) => total + service.duration_minutes, 0);
-    const [hour, minute] = request.start_time.split(':').map(Number);
-    const endMinutes = hour * 60 + minute + duration;
-    if (endMinutes >= 24 * 60) {
+    const computedEndTime = localEndTime(request.start_time, duration);
+    if (!computedEndTime) {
       throw new Error('INVALID_SLOT: The services must finish on the appointment date.');
     }
-    const endHour = String(Math.floor(endMinutes / 60)).padStart(2, '0');
-    const endMinute = String(endMinutes % 60).padStart(2, '0');
-    const computedEndTime = `${endHour}:${endMinute}`;
     const startTime = request.start_time.slice(0, 5);
     if (services.length > 1 && computedEndTime > db.settings.closing_time.slice(0, 5)) {
       throw new Error('INVALID_SLOT: The selected services would run past closing time.');
@@ -830,23 +862,23 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       throw new Error('INVALID_SLOT: Select an active appointment slot.');
     }
 
-    const activeBookingsCount = db.bookings.filter(
-      (b) =>
-        b.appointment_date === request.appointment_date &&
-        b.start_time.slice(0, 5) === request.start_time.slice(0, 5) &&
-        b.status === 'confirmed'
-    ).length;
-
-    if (activeBookingsCount >= slot.capacity) {
+    const capacityUnit = localCapacityUnit(db.bookings, request.appointment_date, startTime, computedEndTime, slot.capacity);
+    if (capacityUnit === null) {
       throw new Error('SLOT_FULL: All slots for this time are currently booked. Please choose another time.');
     }
 
     // 7. Find or create customer
     const cleanPhone = request.phone.trim();
     let customer = db.customers.find((c) => c.phone === cleanPhone);
+    const existingCustomerId = customer?.id;
+    if (existingCustomerId && db.bookings.some((booking) => booking.customer_id === existingCustomerId &&
+      booking.appointment_date === request.appointment_date && booking.start_time.slice(0, 5) === startTime &&
+      booking.status === 'confirmed' && !booking.deleted_at)) {
+      throw new Error('DUPLICATE_BOOKING: This phone number already has a booking for the slot.');
+    }
     if (!customer) {
       customer = {
-        id: `cust_${Date.now()}`,
+        id: `cust_${crypto.randomUUID()}`,
         full_name: request.full_name.trim(),
         phone: cleanPhone,
         created_at: new Date().toISOString(),
@@ -868,7 +900,7 @@ export async function bookAppointment(request: BookingRequest): Promise<{
     const tokenHash = hashToken(cancellationToken);
 
     const newBooking: Booking = {
-      id: `bk_${Date.now()}`,
+      id: `bk_${crypto.randomUUID()}`,
       booking_reference: bookingRef,
       customer_id: customer.id,
       service_id: services[0].id,
@@ -877,6 +909,7 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       start_time: request.start_time.slice(0, 5),
       end_time: computedEndTime,
       status: 'confirmed',
+      capacity_unit: capacityUnit,
       cancellation_token_hash: tokenHash,
       notes: request.notes,
       created_at: new Date().toISOString(),
@@ -1057,6 +1090,16 @@ export async function updateBookingStatus(
     const db = readLocalDB();
     const booking = db.bookings.find((b) => b.id === bookingId);
     if (!booking || booking.deleted_at) return null;
+
+    if (status === 'confirmed' && booking.status !== 'confirmed') {
+      const start = booking.start_time.slice(0, 5);
+      const slot = db.timeSlots.find((slot) => slot.slot_date === booking.appointment_date &&
+        slot.start_time.slice(0, 5) === start && slot.is_active);
+      const unit = localCapacityUnit(db.bookings, booking.appointment_date, start,
+        booking.end_time.slice(0, 5), slot?.capacity ?? 0, booking.id);
+      if (unit === null) throw new Error('SLOT_FULL: No capacity is available to reconfirm this booking.');
+      booking.capacity_unit = unit;
+    }
 
     const service = db.services.find((s) => s.id === booking.service_id);
     if (recordPayment) {

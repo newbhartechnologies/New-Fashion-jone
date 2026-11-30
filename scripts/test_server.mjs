@@ -45,12 +45,16 @@ if (process.env.SALON_TEST_STAGING_WRITES === 'true') {
   assert.equal(datesResponse.status, 200);
   const { allowedDays } = await datesResponse.json();
   const date = allowedDays.tomorrow.dateISO;
-  const slotsResponse = await request('/api/slots?date=' + date);
+  const selectedServices = services.slice(0, 2);
+  const duration = selectedServices.reduce((total, service) => total + service.duration_minutes, 0);
+  const slotsUrl = `/api/slots?date=${date}&duration=${duration}`;
+  const slotsResponse = await request(slotsUrl);
   assert.equal(slotsResponse.status, 200);
   const { slots } = await slotsResponse.json();
-  const slot = slots.find((item) => item.capacity === 1 && !item.booked_count && !item.is_blocked && !item.is_break);
+  const slot = slots.find((item) => item.capacity === 1 && !item.booked_count &&
+    !item.is_full_for_duration && !item.is_blocked && !item.is_break);
   assert.ok(slot, 'Staging needs an available slot with capacity one tomorrow');
-  const body = { full_name: 'Staging Smoke Test', phone, service_ids: services.slice(0, 2).map(({ id }) => id), appointment_date: date, start_time: slot.start_time };
+  const body = { full_name: 'Staging Smoke Test', phone, service_ids: selectedServices.map(({ id }) => id), appointment_date: date, start_time: slot.start_time };
   const results = await Promise.all([post('/api/bookings', body), post('/api/bookings', body)]);
   const tokens = [];
   try {
@@ -65,13 +69,20 @@ if (process.env.SALON_TEST_STAGING_WRITES === 'true') {
       assert.equal((await request(path, { headers: { 'x-booking-token': cancellationToken } })).status, 200);
     }
     assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409]);
-    const { slots: reservedSlots } = await (await request('/api/slots?date=' + date)).json();
-    assert.equal(reservedSlots.find((item) => item.start_time === slot.start_time).booked_count, 1);
+    const conflict = await results.find(result => result.status === 409).json();
+    assert.equal(conflict.code, 'SLOT_FULL');
+    assert.equal(conflict.error, 'Sorry! This slot has just been booked by another customer. Please select another available time.');
+    const { slots: reservedSlots } = await (await request(slotsUrl)).json();
+    const reserved = reservedSlots.find((item) => item.start_time === slot.start_time);
+    assert.equal(reserved.booked_count, 1);
+    assert.equal(reserved.is_full_for_duration, true);
   } finally {
     for (const token of tokens) assert.equal((await post('/api/bookings/cancel', { token })).status, 200);
   }
-  const { slots: releasedSlots } = await (await request('/api/slots?date=' + date)).json();
-  assert.equal(releasedSlots.find((item) => item.start_time === slot.start_time).booked_count, 0);
+  const { slots: releasedSlots } = await (await request(slotsUrl)).json();
+  const released = releasedSlots.find((item) => item.start_time === slot.start_time);
+  assert.equal(released.booked_count, 0);
+  assert.equal(released.is_full_for_duration, false);
   assert.equal((await post('/api/auth/logout', {}, headers)).status, 200);
   console.log('Staging admin, booking, capacity and cancellation checks passed');
 }

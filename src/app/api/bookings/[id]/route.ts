@@ -8,6 +8,7 @@ import {
   archiveBooking,
 } from '@/lib/storage';
 import { BookingStatus } from '@/types';
+import { isBookingCapacityConflict, SLOT_CONFLICT_MESSAGE } from '@/lib/booking-conflict';
 import { ADMIN_COOKIE, getAdminUser } from '@/lib/admin-session';
 
 type RouteContext = {
@@ -106,6 +107,12 @@ export async function PATCH(
     if (closed) return closed;
     if (databaseMessage(error).startsWith('STORE_CLOSURE_CANCELLED:')) {
       return closureJson({ success: false, error: 'This appointment was cancelled by a store closure. Create a new booking.' }, 409);
+    }
+    if (isBookingCapacityConflict(error)) {
+      return closureJson({ success: false, code: 'SLOT_FULL', error: SLOT_CONFLICT_MESSAGE }, 409);
+    }
+    if (databaseMessage(error).startsWith('DUPLICATE_BOOKING:')) {
+      return closureJson({ success: false, error: 'This phone number already has a confirmed booking for this time.' }, 409);
     }
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to update booking status' },

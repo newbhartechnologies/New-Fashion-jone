@@ -11,6 +11,11 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const { today, tomorrow } = getTwoAllowedDays();
     const date = searchParams.get('date') || today.dateISO;
+    const durationParam = searchParams.get('duration');
+    const duration = durationParam === null ? undefined : Number(durationParam);
+    if (duration !== undefined && (!Number.isSafeInteger(duration) || duration < 1 || duration > 2147483647)) {
+      return NextResponse.json({ success: false, error: 'Invalid appointment duration.' }, { status: 400 });
+    }
 
     if (!isValidBookingDate(date)) {
       return NextResponse.json(
@@ -26,7 +31,7 @@ export async function GET(req: NextRequest) {
     let slots: Awaited<ReturnType<typeof getSlotsForDate>> = [];
     if (!closures.some(closure => closure.date === date)) {
       try {
-        slots = await getSlotsForDate(date);
+        slots = await getSlotsForDate(date, duration);
       } catch (error) {
         if (!databaseMessage(error).startsWith('STORE_CLOSED:')) throw error;
       }

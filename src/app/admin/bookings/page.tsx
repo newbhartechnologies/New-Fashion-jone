@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Search,
   Phone,
@@ -169,12 +170,18 @@ export default function AdminBookingsPage() {
           <h1 className="text-lg font-black text-brand-900 leading-tight">All Bookings</h1>
           <p className="text-xs text-gray-500">Live Customer Queue</p>
         </div>
-        <button
-          onClick={loadBookings}
-          className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 transition-all"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-2">
+          <Link href="/book" className="rounded-full bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+            New booking
+          </Link>
+          <button
+            onClick={loadBookings}
+            aria-label="Refresh bookings"
+            className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 transition-all"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </header>
 
       <div className="px-5 pt-4 space-y-4">

@@ -24,6 +24,7 @@ export interface Customer {
 }
 
 export interface TimeSlot {
+  is_full_for_duration?: boolean;
   id: string;
   slot_date: string; // YYYY-MM-DD
   start_time: string; // HH:mm:ss or HH:mm
@@ -39,6 +40,7 @@ export interface TimeSlot {
 }
 
 export interface Booking {
+  capacity_unit?: number | null;
   id: string;
   booking_reference: string;
   customer_id: string;

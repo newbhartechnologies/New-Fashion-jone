@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { bookAppointment, getBookings } from '@/lib/storage';
 import { assertDateOpen, storeClosedResponse } from '@/lib/store-closures';
 import { isDate } from '@/lib/closure-dates';
+import { isBookingCapacityConflict, SLOT_CONFLICT_MESSAGE } from '@/lib/booking-conflict';
 import { isValidIndianPhone, cleanPhoneNumber, isValidBookingDate, isTimeSlotExpired } from '@/lib/timezone';
 
 export async function GET(req: NextRequest) {
@@ -121,13 +122,14 @@ export async function POST(req: NextRequest) {
       : {};
     const message = typeof fields.message === 'string' ? fields.message : 'Unknown booking error';
     const isDuplicate = message.startsWith('DUPLICATE_BOOKING:');
-    const status = isDuplicate || message.startsWith('SLOT_FULL:')
+    const isCapacityConflict = isBookingCapacityConflict(error);
+    const status = isDuplicate || isCapacityConflict
       ? 409
       : /^(SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|BOOKING_DATE_OUT_OF_RANGE):/.test(message)
       ? 400
       : 500;
 
-    const diagnostics = process.env.NODE_ENV === 'development' && !isDuplicate ? {
+    const diagnostics = process.env.NODE_ENV === 'development' && status !== 409 ? {
       code: fields.code ?? null,
       message,
       details: fields.details ?? null,
@@ -139,11 +141,11 @@ export async function POST(req: NextRequest) {
       console.error('Booking submission failed', { code: fields.code || 'BOOKING_BACKEND_ERROR' });
     }
 
-    const customerMessage = isDuplicate
+    const customerMessage = isCapacityConflict ? SLOT_CONFLICT_MESSAGE : isDuplicate
       ? 'This phone number already has a confirmed booking for this time. Choose another time or use the existing booking.'
       : status === 500 ? 'Failed to complete booking' : message;
     return NextResponse.json(
-      { success: false, error: customerMessage, diagnostics },
+      { success: false, error: customerMessage, code: isCapacityConflict ? 'SLOT_FULL' : undefined, diagnostics },
       { status, headers: { 'Cache-Control': 'no-store' } }
     );
   }
