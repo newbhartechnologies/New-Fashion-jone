@@ -259,7 +259,7 @@ function BookPageContent() {
                 <input
                   id="fullName"
                   type="text"
-                  placeholder="e.g. Rahul Sharma"
+                  placeholder="e.g. Suman Sharma"
                   value={fullName}
                   onChange={(e) => {
                     setFullName(e.target.value);
@@ -290,7 +290,7 @@ function BookPageContent() {
                   id="phone"
                   type="tel"
                   maxLength={10}
-                  placeholder="9876543210"
+                  placeholder="82401998015"
                   value={phone}
                   onChange={(e) => {
                     const cleaned = e.target.value.replace(/\D/g, '');
