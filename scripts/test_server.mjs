@@ -32,7 +32,7 @@ if (process.env.SALON_TEST_STAGING_WRITES === 'true') {
   const servicesResponse = await request('/api/services');
   assert.equal(servicesResponse.status, 200);
   const { services } = await servicesResponse.json();
-  assert.ok(services?.length, 'Staging needs at least one active service');
+  assert.ok(services?.length >= 2, 'Staging needs at least two active services');
 
   const datesResponse = await request('/api/slots');
   assert.equal(datesResponse.status, 200);
@@ -43,7 +43,7 @@ if (process.env.SALON_TEST_STAGING_WRITES === 'true') {
   const { slots } = await slotsResponse.json();
   const slot = slots.find((item) => item.capacity === 1 && !item.booked_count && !item.is_blocked && !item.is_break);
   assert.ok(slot, 'Staging needs an available slot with capacity one tomorrow');
-  const body = { full_name: 'Staging Smoke Test', phone, service_id: services[0].id, appointment_date: date, start_time: slot.start_time };
+  const body = { full_name: 'Staging Smoke Test', phone, service_ids: services.slice(0, 2).map(({ id }) => id), appointment_date: date, start_time: slot.start_time };
   const results = await Promise.all([post('/api/bookings', body), post('/api/bookings', body)]);
   const tokens = [];
   try {
@@ -51,14 +51,20 @@ if (process.env.SALON_TEST_STAGING_WRITES === 'true') {
       if (result.status !== 201) continue;
       const { booking, cancellationToken } = await result.json();
       tokens.push(cancellationToken);
+      assert.equal('customer_id' in booking, false);
+      assert.equal('customer' in booking, false);
       const path = '/api/bookings/' + encodeURIComponent(booking.booking_reference);
       assert.equal((await request(path)).status, 404);
       assert.equal((await request(path, { headers: { 'x-booking-token': cancellationToken } })).status, 200);
     }
     assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409]);
+    const { slots: reservedSlots } = await (await request('/api/slots?date=' + date)).json();
+    assert.equal(reservedSlots.find((item) => item.start_time === slot.start_time).booked_count, 1);
   } finally {
     for (const token of tokens) assert.equal((await post('/api/bookings/cancel', { token })).status, 200);
   }
+  const { slots: releasedSlots } = await (await request('/api/slots?date=' + date)).json();
+  assert.equal(releasedSlots.find((item) => item.start_time === slot.start_time).booked_count, 0);
   assert.equal((await post('/api/auth/logout', {}, headers)).status, 200);
   console.log('Staging admin, booking, capacity and cancellation checks passed');
 }

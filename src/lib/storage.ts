@@ -416,6 +416,7 @@ export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
   );
 
   return slots
+    .filter((slot) => slot.is_active)
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
     .map((slot) => {
       // Count active confirmed bookings
@@ -449,6 +450,57 @@ export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
         is_expired: isExpired,
       };
     });
+}
+
+export async function manageSlot(
+  date: string,
+  originalStart: string,
+  edit: { start: string; end: string; capacity: number } | null
+): Promise<string | null> {
+  const client = getDatabase();
+  if (client) {
+    const { data } = await client.rpc('manage_salon_slot', {
+      p_date: date, p_original_start: originalStart,
+      p_start: edit?.start ?? null, p_end: edit?.end ?? null, p_capacity: edit?.capacity ?? null,
+    }).throwOnError();
+    return data;
+  }
+
+  const release = await acquireLock();
+  try {
+    const db = readLocalDB();
+    const findSlot = (start: string) => db.timeSlots.find(
+      (slot) => slot.slot_date === date && slot.start_time.slice(0, 5) === start
+    );
+    const slot = findSlot(originalStart);
+    if (!slot?.is_active) return edit ? 'This slot no longer exists.' : null;
+
+    const confirmed = db.bookings.filter((booking) => booking.appointment_date === date &&
+      booking.start_time.slice(0, 5) === originalStart && booking.status === 'confirmed').length;
+    if (confirmed && (!edit || edit.start !== originalStart || edit.end !== slot.end_time.slice(0, 5))) {
+      return 'Cancel the confirmed bookings before changing the slot time or deleting it.';
+    }
+    if (edit && edit.capacity < confirmed) return 'Capacity cannot be lower than the number of confirmed bookings.';
+
+    if (!edit) {
+      slot.is_active = false;
+    } else if (edit.start === originalStart) {
+      Object.assign(slot, { end_time: edit.end, capacity: edit.capacity });
+    } else {
+      const target = findSlot(edit.start);
+      if (target?.is_active) return 'A slot already starts at that time.';
+      const fields = { end_time: edit.end, capacity: edit.capacity, is_active: true };
+      slot.is_active = false;
+      if (target) Object.assign(target, fields);
+      else db.timeSlots.push({
+        ...fields, id: `slot_${date}_${edit.start.replace(':', '')}`, slot_date: date, start_time: edit.start,
+      });
+    }
+    writeLocalDB(db);
+    return null;
+  } finally {
+    release();
+  }
 }
 
 export function getSlotSummary(slots: TimeSlot[]): SlotAvailabilitySummary {
@@ -605,7 +657,7 @@ export async function copyTodaySlotsToTomorrow(): Promise<boolean> {
   const release = await acquireLock();
   try {
     const db = readLocalDB();
-    const todaySlots = db.timeSlots.filter((s) => s.slot_date === today.dateISO);
+    const todaySlots = db.timeSlots.filter((s) => s.slot_date === today.dateISO && s.is_active);
     if (todaySlots.length === 0) return false;
 
     // Tomorrow's existing active booked times
@@ -764,23 +816,16 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       throw new Error('SLOT_IN_BREAK: Selected slot falls inside salon break time.');
     }
 
-    // 6. Find or create slot and check capacity atomically
-    let slot = db.timeSlots.find(
+    // 6. Find an active slot and check capacity atomically
+    const slot = db.timeSlots.find(
       (s) =>
+        s.is_active &&
         s.slot_date === request.appointment_date &&
         s.start_time.slice(0, 5) === request.start_time.slice(0, 5)
     );
 
     if (!slot) {
-      slot = {
-        id: `slot_${request.appointment_date}_${request.start_time.replace(':', '')}`,
-        slot_date: request.appointment_date,
-        start_time: request.start_time,
-        end_time: request.end_time || request.start_time,
-        capacity: db.settings.default_capacity || 1,
-        is_active: true,
-      };
-      db.timeSlots.push(slot);
+      throw new Error('INVALID_SLOT: Select an active appointment slot.');
     }
 
     const activeBookingsCount = db.bookings.filter(

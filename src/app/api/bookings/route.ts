@@ -98,21 +98,43 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        booking: result.booking,
+        booking: {
+          booking_reference: result.booking.booking_reference,
+          appointment_date: result.booking.appointment_date,
+          start_time: result.booking.start_time,
+          end_time: result.booking.end_time,
+          status: result.booking.status,
+        },
         cancellationToken: result.cancellationToken,
       },
-      { status: 201 }
+      { status: 201, headers: { 'Cache-Control': 'no-store' } }
     );
-  } catch (error: any) {
-    const status = /SLOT_FULL|DUPLICATE_BOOKING/.test(error.message)
+  } catch (error: unknown) {
+    const fields = error && typeof error === 'object'
+      ? error as Partial<Record<'code' | 'message' | 'details' | 'hint', unknown>>
+      : {};
+    const message = typeof fields.message === 'string' ? fields.message : 'Unknown booking error';
+    const status = /^(SLOT_FULL|DUPLICATE_BOOKING):/.test(message)
       ? 409
-      : /SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|BOOKING_DATE_OUT_OF_RANGE/.test(error.message)
+      : /^(SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|BOOKING_DATE_OUT_OF_RANGE):/.test(message)
       ? 400
       : 500;
 
+    const diagnostics = process.env.NODE_ENV === 'development' ? {
+      code: fields.code ?? null,
+      message,
+      details: fields.details ?? null,
+      hint: fields.hint ?? null,
+    } : undefined;
+    if (diagnostics) {
+      console.error('Booking submission failed', diagnostics);
+    } else if (status === 500) {
+      console.error('Booking submission failed', { code: fields.code || 'BOOKING_BACKEND_ERROR' });
+    }
+
     return NextResponse.json(
-      { success: false, error: status === 500 ? 'Failed to complete booking' : error.message },
-      { status }
+      { success: false, error: status === 500 ? 'Failed to complete booking' : message, diagnostics },
+      { status, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 }

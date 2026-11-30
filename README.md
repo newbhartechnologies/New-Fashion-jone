@@ -74,11 +74,15 @@ Create or confirm the salon administrator in Supabase Authentication. Set `ADMIN
 
 Apply the SQL files in `supabase/migrations` in filename order on a fresh project. For an existing project, inspect its migration history and apply only pending migrations. Test the upgrade against a staging copy and take a backup before the production upgrade. The Worker uses Supabase's HTTPS Data API for persistence.
 
+The booking form sends `p_service_ids` to `public.book_appointment_atomic`. If Supabase returns `PGRST202` and suggests `p_service_id`, or reports that `bookings.selected_services` is missing, apply [`20261130222200_multi_service_bookings.sql`](supabase/migrations/20261130222200_multi_service_bookings.sql) after the two earlier migrations. It adds the column and the matching RPC signature in one transaction. The RPC reserves capacity, writes the appointment, and links the slot together. Guest submissions go through the server API, and Supabase grants RPC execution only to the server role. Slot availability comes from confirmed bookings, so cancellation releases capacity.
+
+During `npm run dev`, the Booking Notice, API response, and server console show the database error's `code`, `message`, `details`, and `hint`. Production responses use a generic message for unexpected failures and the server logs the error code.
+
 Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_EMAIL`. The service role key stays on the server. To use the optional filesystem backend for development, omit the service role key and set `SALON_LOCAL_DATA_FILE` to a disposable JSON file outside tracked paths. If the historic JSON contains records absent from Supabase, reconcile and import them in staging with UUID and relationship mapping before switching traffic.
 
 ## Cloudflare Workers deployment
 
-Use the existing `new-fashion-jone` Worker. In **Settings → Builds**, set the repository root to `/`, select the Git branch carrying the changes, and set the build command to `npx opennextjs-cloudflare build` and deploy command to `npx opennextjs-cloudflare deploy`. Set the public Supabase URL and publishable key in **Build variables and secrets**. Set `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAIL` as runtime secrets in **Variables and Secrets**. If using `NEXT_PUBLIC_APP_URL` for the QR fallback, set it to the public HTTPS origin at build time.
+Use the existing `new-fashion-jone` Worker, which serves the Next.js API routes through OpenNext. In **Settings → Builds**, set the repository root to `/`, select the Git branch carrying the changes, and set the build command to `npx opennextjs-cloudflare build` and deploy command to `npx opennextjs-cloudflare deploy`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the build and runtime. Set `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAIL` as runtime secrets in **Variables and Secrets**. The URL and both keys must belong to the same Supabase project. If using `NEXT_PUBLIC_APP_URL` for the QR fallback, set it to the public HTTPS origin at build time.
 
 For a manual deployment from the repository root, apply the database migrations first, configure the variables, authenticate Wrangler to the account that owns the existing Worker, then run:
 

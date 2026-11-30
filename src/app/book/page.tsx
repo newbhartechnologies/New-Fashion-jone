@@ -77,7 +77,7 @@ function BookPageContent() {
       try {
         setIsLoadingSlots(true);
         const url = selectedDate ? `/api/slots?date=${selectedDate}` : '/api/slots';
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: 'no-store' });
         const data = await res.json();
         if (data.success) {
           setSlots(data.slots || []);
@@ -165,12 +165,22 @@ function BookPageContent() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        setErrorMessage(data.error || 'Could not complete your booking. Please try another slot.');
-        // Refresh slots in case selected slot just became full
-        const refreshed = await fetch(`/api/slots?date=${selectedDate}`);
-        const refData = await refreshed.json();
-        if (refData.success) {
-          setSlots(refData.slots || []);
+        const message = data.error || 'Could not complete your booking. Please try another slot.';
+        const diagnostics = process.env.NODE_ENV === 'development' ? data.diagnostics : undefined;
+        setErrorMessage(diagnostics
+          ? [
+              message,
+              ...(['code', 'message', 'details', 'hint'] as const).map(
+                (field) => `${field} = ${diagnostics[field] ?? '—'}`
+              ),
+            ].join('\n')
+          : message);
+        if (res.status === 400 || res.status === 409) {
+          // Keep the submission error visible if refreshing availability also fails.
+          const refreshed = await fetch(`/api/slots?date=${selectedDate}`, { cache: 'no-store' })
+            .then((response) => response.json())
+            .catch(() => null);
+          if (refreshed?.success) setSlots(refreshed.slots || []);
         }
         return;
       }
@@ -218,7 +228,7 @@ function BookPageContent() {
           <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">Booking Notice</p>
-            <p className="mt-0.5">{errorMessage}</p>
+            <p className="mt-0.5 whitespace-pre-wrap break-words">{errorMessage}</p>
           </div>
         </div>
       )}

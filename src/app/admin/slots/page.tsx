@@ -38,6 +38,8 @@ export default function AdminSlotsPage() {
   const [selectedSlotDetails, setSelectedSlotDetails] = useState<TimeSlot | null>(null);
   const [slotBookingDetails, setSlotBookingDetails] = useState<Booking | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [slotEdit, setSlotEdit] = useState<{ start: string; end: string; capacity: string } | null>(null);
+  const [slotError, setSlotError] = useState('');
 
   // Bulk Generator Form
   const [genOpeningTime, setGenOpeningTime] = useState('10:00');
@@ -84,6 +86,36 @@ export default function AdminSlotsPage() {
   useEffect(() => {
     loadSlots(selectedDate || undefined);
   }, [selectedDate]);
+
+  const saveSlotChange = async (slot: TimeSlot, deleting: boolean) => {
+    if (deleting && !confirm(`Delete the ${formatTime12h(slot.start_time)} slot?`)) return;
+    setIsActionLoading(true);
+    setSlotError('');
+    try {
+      const res = await fetch('/api/slots/manage', {
+        method: deleting ? 'DELETE' : 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: slot.slot_date,
+          originalStart: slot.start_time.slice(0, 5),
+          ...slotEdit,
+          capacity: Number(slotEdit?.capacity),
+        }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        setSlotError(result.error || 'Failed to save slot changes.');
+        return;
+      }
+      setSelectedSlotDetails(null);
+      setSlotEdit(null);
+      await loadSlots(slot.slot_date);
+    } catch {
+      setSlotError('Failed to save slot changes.');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
 
   // Handle Blocking a slot
   const handleBlockSlot = async (slot: TimeSlot) => {
@@ -467,7 +499,10 @@ export default function AdminSlotsPage() {
                     type="button"
                     key={slot.id || slot.start_time}
                     onClick={() => {
-                      if (isBooked) {
+                      setSlotEdit(null);
+                      setSlotError('');
+                      setSlotBookingDetails(null);
+                      if ((slot.booked_count || 0) > 0) {
                         handleInspectBookedSlot(slot);
                       } else {
                         setSelectedSlotDetails(slot);
@@ -499,7 +534,7 @@ export default function AdminSlotsPage() {
       {/* SLOT DETAIL & ACTION BOTTOM SHEET */}
       {selectedSlotDetails && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end justify-center p-3 animate-fadeIn">
-          <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated">
+          <div className="bg-white rounded-3xl p-5 max-w-sm w-full max-h-[90dvh] overflow-y-auto space-y-4 shadow-elevated">
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <div>
                 <h3 className="font-black text-base text-brand-900">
@@ -517,6 +552,57 @@ export default function AdminSlotsPage() {
                 ✕
               </button>
             </div>
+
+            {slotEdit ? (
+              <form className="space-y-3" onSubmit={(event) => {
+                event.preventDefault();
+                void saveSlotChange(selectedSlotDetails, false);
+              }}>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs font-semibold">Start time
+                    <input type="time" required disabled={Boolean(selectedSlotDetails.booked_count)}
+                      className="mt-1 w-full rounded-lg border p-2" value={slotEdit.start}
+                      onChange={(event) => setSlotEdit({ ...slotEdit, start: event.target.value })} />
+                  </label>
+                  <label className="text-xs font-semibold">End time
+                    <input type="time" required disabled={Boolean(selectedSlotDetails.booked_count)}
+                      className="mt-1 w-full rounded-lg border p-2" value={slotEdit.end}
+                      onChange={(event) => setSlotEdit({ ...slotEdit, end: event.target.value })} />
+                  </label>
+                </div>
+                <label className="block text-xs font-semibold">Capacity
+                  <input type="number" required min={Math.max(1, selectedSlotDetails.booked_count || 0)}
+                    max={2147483647} className="mt-1 w-full rounded-lg border p-2" value={slotEdit.capacity}
+                    onChange={(event) => setSlotEdit({ ...slotEdit, capacity: event.target.value })} />
+                </label>
+                <div className="flex gap-2">
+                  <button type="submit" disabled={isActionLoading} className="rounded-xl bg-brand-600 px-3 py-2 text-sm font-bold text-white">Save changes</button>
+                  <button type="button" disabled={isActionLoading} onClick={() => { setSlotEdit(null); setSlotError(''); }}
+                    className="rounded-xl border px-3 py-2 text-sm font-bold">Cancel</button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" disabled={isActionLoading} className="rounded-xl border px-3 py-2 text-sm font-bold text-brand-700"
+                    onClick={() => {
+                      setSlotError('');
+                      setSlotEdit({
+                        start: selectedSlotDetails.start_time.slice(0, 5),
+                        end: selectedSlotDetails.end_time.slice(0, 5),
+                        capacity: String(selectedSlotDetails.capacity),
+                      });
+                    }}>Edit slot</button>
+                  <button type="button" disabled={isActionLoading || Boolean(selectedSlotDetails.booked_count)}
+                    onClick={() => void saveSlotChange(selectedSlotDetails, true)}
+                    className="flex items-center justify-center gap-1 rounded-xl border border-red-200 px-3 py-2 text-sm font-bold text-red-700 disabled:opacity-50">
+                    <Trash2 size={14} /> Delete slot
+                  </button>
+                </div>
+                {Boolean(selectedSlotDetails.booked_count) && <p className="text-xs text-gray-500">Cancel confirmed bookings to change the time or delete this slot.</p>}
+              </div>
+            )}
+            {slotError && <p role="alert" className="text-sm text-red-700">{slotError}</p>}
 
             {/* If slot is booked, show customer details and call button */}
             {(selectedSlotDetails.booked_count || 0) > 0 && slotBookingDetails ? (

@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
       slots,
       summary,
       allowedDays: { today, tomorrow },
-    });
+    }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to fetch slots' },
