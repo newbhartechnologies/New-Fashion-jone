@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Validate phone number (Indian 10-digit mobile number)
-    if (!phone || !isValidIndianPhone(phone)) {
+    if (typeof phone !== 'string' || !isValidIndianPhone(phone)) {
       return NextResponse.json(
         {
           success: false,
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Validate service selection
-    if (!service_id) {
+    if (typeof service_id !== 'string' || !service_id) {
       return NextResponse.json(
         { success: false, error: 'Please select a salon service.' },
         { status: 400 }
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 5. Validate appointment time
-    if (!start_time) {
+    if (typeof start_time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(start_time)) {
       return NextResponse.json(
         { success: false, error: 'Please choose an available appointment time slot.' },
         { status: 400 }
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       service_id,
       appointment_date,
       start_time,
-      notes: notes?.trim(),
+      notes: typeof notes === 'string' ? notes.trim().slice(0, 1000) : undefined,
     });
 
     return NextResponse.json(
@@ -101,14 +101,14 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error: any) {
-    const status = error.message?.includes('SLOT_FULL')
+    const status = /SLOT_FULL|DUPLICATE_BOOKING/.test(error.message)
       ? 409
-      : error.message?.includes('SLOT_BLOCKED') || error.message?.includes('PAST_TIME_SLOT')
+      : /SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|BOOKING_DATE_OUT_OF_RANGE/.test(error.message)
       ? 400
       : 500;
 
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to complete booking' },
+      { success: false, error: status === 500 ? 'Failed to complete booking' : error.message },
       { status }
     );
   }

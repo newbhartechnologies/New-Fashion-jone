@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBookingByCancelToken, cancelBookingWithToken, updateBookingStatus } from '@/lib/storage';
+import { ADMIN_COOKIE, getAdminUser } from '@/lib/admin-session';
 
 export async function GET(req: NextRequest) {
   try {
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { token, bookingId } = body;
 
-    if (token) {
+    if (typeof token === 'string' && token) {
       const cancelled = await cancelBookingWithToken(token);
       if (!cancelled) {
         return NextResponse.json(
@@ -52,6 +53,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (bookingId) {
+      if (!await getAdminUser(req.cookies.get(ADMIN_COOKIE)?.value)) {
+        return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
+      }
       const updated = await updateBookingStatus(bookingId, 'cancelled');
       if (!updated) {
         return NextResponse.json({ success: false, error: 'Booking not found' }, { status: 404 });

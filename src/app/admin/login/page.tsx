@@ -8,9 +8,10 @@ import { Lock, Mail, ArrowRight, ShieldCheck, Loader2, Sparkles, AlertCircle } f
 function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get('redirect') || '/admin';
+  const redirect = searchParams.get('redirect');
+  const redirectPath = redirect && /^\/admin(?:\/[a-z-]+)*$/.test(redirect) ? redirect : '/admin';
 
-  const [email, setEmail] = useState('admin@fashionzone.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +91,7 @@ function AdminLoginForm() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@fashionzone.com"
+                placeholder="you@example.com"
                 className="w-full pl-10 pr-3 py-2.5 bg-purple-50/40 border border-purple-200/80 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-all"
               />
             </div>

@@ -2,6 +2,11 @@
   "name": "fashion-zone-salon",
   "version": "1.0.0",
   "private": true,
+  "overrides": {
+    "next": {
+      "postcss": "8.5.34"
+    }
+  },
   "scripts": {
     "build": "next build",
     "dev": "next dev",

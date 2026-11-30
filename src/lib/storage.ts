@@ -17,13 +17,19 @@ import {
   getTwoAllowedDays,
   isValidBookingDate,
   isTimeSlotExpired,
-  getNowInIST,
   formatDateISO,
 } from './timezone';
-import { supabase, supabaseAdmin, isSupabaseConfigured } from './supabase';
+import { getDatabase } from './supabase';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
-const DATA_FILE = path.join(DATA_DIR, 'salon_data.json');
+const bookingSelect = 'id, booking_reference, customer_id, service_id, appointment_date, start_time, end_time, status, notes, created_at, updated_at, customer:customers(*), service:services(*)';
+
+function getLocalDataFile() {
+  const file = process.env.SALON_LOCAL_DATA_FILE;
+  if (!file || process.env.NODE_ENV === 'production') {
+    throw new Error('Local salon storage requires a development data file');
+  }
+  return path.resolve(file);
+}
 
 interface LocalDB {
   services: Service[];
@@ -93,7 +99,9 @@ function generateDefaultSlotsForDate(
   let currentMin = startH * 60 + (startM || 0);
   const closingMin = endH * 60 + (endM || 0);
 
-  let slotIndex = 1;
+  if (!Number.isInteger(settings.slot_interval_minutes) || settings.slot_interval_minutes <= 0) {
+    throw new Error('The slot interval must be a positive number of minutes');
+  }
   while (currentMin + settings.slot_interval_minutes <= closingMin) {
     const sH = Math.floor(currentMin / 60);
     const sM = currentMin % 60;
@@ -114,7 +122,6 @@ function generateDefaultSlotsForDate(
     });
 
     currentMin = nextMin;
-    slotIndex++;
   }
 
   return slots;
@@ -133,77 +140,37 @@ function acquireLock(): Promise<() => void> {
 }
 
 function readLocalDB(): LocalDB {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-
+  const file = getLocalDataFile();
   const { today, tomorrow } = getTwoAllowedDays();
 
-  if (!fs.existsSync(DATA_FILE)) {
-    const initialSlots = [
-      ...generateDefaultSlotsForDate(today.dateISO),
-      ...generateDefaultSlotsForDate(tomorrow.dateISO),
-    ];
-
+  if (!fs.existsSync(file)) {
     const initialDB: LocalDB = {
       services: DEFAULT_SERVICES,
       customers: [],
-      timeSlots: initialSlots,
       bookings: [],
+      timeSlots: [today, tomorrow].flatMap(({ dateISO }) => generateDefaultSlotsForDate(dateISO)),
       blockedSlots: [],
       breakTimes: DEFAULT_BREAKS,
       settings: DEFAULT_SETTINGS,
     };
-    fs.writeFileSync(DATA_FILE, JSON.stringify(initialDB, null, 2), 'utf-8');
+    writeLocalDB(initialDB);
     return initialDB;
   }
 
-  try {
-    const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-    const data: LocalDB = JSON.parse(raw);
-
-    // Ensure slots for today and tomorrow exist
-    const hasTodaySlots = data.timeSlots.some((s) => s.slot_date === today.dateISO);
-    const hasTomorrowSlots = data.timeSlots.some((s) => s.slot_date === tomorrow.dateISO);
-
-    let updated = false;
-    if (!hasTodaySlots) {
-      data.timeSlots.push(...generateDefaultSlotsForDate(today.dateISO, data.settings));
-      updated = true;
-    }
-    if (!hasTomorrowSlots) {
-      data.timeSlots.push(...generateDefaultSlotsForDate(tomorrow.dateISO, data.settings));
-      updated = true;
-    }
-
-    if (updated) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
-    }
-
-    return data;
-  } catch (e) {
-    const fallbackDB: LocalDB = {
-      services: DEFAULT_SERVICES,
-      customers: [],
-      timeSlots: [
-        ...generateDefaultSlotsForDate(today.dateISO),
-        ...generateDefaultSlotsForDate(tomorrow.dateISO),
-      ],
-      bookings: [],
-      blockedSlots: [],
-      breakTimes: DEFAULT_BREAKS,
-      settings: DEFAULT_SETTINGS,
-    };
-    fs.writeFileSync(DATA_FILE, JSON.stringify(fallbackDB, null, 2), 'utf-8');
-    return fallbackDB;
+  const data: LocalDB = JSON.parse(fs.readFileSync(file, 'utf-8'));
+  const missingDays = [today, tomorrow].filter(({ dateISO }) =>
+    !data.timeSlots.some((slot) => slot.slot_date === dateISO));
+  if (missingDays.length) {
+    data.timeSlots.push(...missingDays.flatMap(({ dateISO }) => generateDefaultSlotsForDate(dateISO, data.settings)));
+    writeLocalDB(data);
   }
+  return data;
 }
 
 function writeLocalDB(data: LocalDB): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
+  const file = getLocalDataFile();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 /**
@@ -237,32 +204,27 @@ export function generateBookingReference(): string {
 // ----------------------------------------------------------------------
 
 export async function getServices(): Promise<Service[]> {
-  if (isSupabaseConfigured() && supabase) {
-    const { data, error } = await supabase
-      .from('services')
-      .select('*')
-      .eq('is_active', true)
-      .order('price', { ascending: true });
-    if (!error && data && data.length > 0) {
-      return data;
-    }
-  }
-
+  const dbClient = getDatabase();
+  if (dbClient) return (await dbClient.from('services').select('*').eq('is_active', true).order('price').throwOnError()).data ?? [];
   const db = readLocalDB();
   return db.services.filter((s) => s.is_active);
 }
 
 export async function getAllServices(): Promise<Service[]> {
-  if (isSupabaseConfigured() && supabase) {
-    const { data, error } = await supabase.from('services').select('*').order('created_at', { ascending: true });
-    if (!error && data) return data;
-  }
-
+  const dbClient = getDatabase();
+  if (dbClient) return (await dbClient.from('services').select('*').order('created_at').throwOnError()).data ?? [];
   const db = readLocalDB();
   return db.services;
 }
 
 export async function saveService(service: Partial<Service>): Promise<Service> {
+  const client = getDatabase();
+  if (client) {
+    const { id, name, description, price, duration_minutes, is_active } = service;
+    const fields = { name, description, price, duration_minutes, is_active };
+    const query = id ? client.from('services').update(fields).eq('id', id) : client.from('services').insert(fields);
+    return (await query.select().single().throwOnError()).data;
+  }
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -298,6 +260,8 @@ export async function saveService(service: Partial<Service>): Promise<Service> {
 }
 
 export async function deleteService(id: string): Promise<boolean> {
+  const client = getDatabase();
+  if (client) return Boolean((await client.from('services').update({ is_active: false }).eq('id', id).select('id').maybeSingle().throwOnError()).data);
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -319,15 +283,21 @@ export async function deleteService(id: string): Promise<boolean> {
 // ----------------------------------------------------------------------
 
 export async function getSettings(): Promise<AvailabilitySettings> {
-  if (isSupabaseConfigured() && supabase) {
-    const { data } = await supabase.from('availability_settings').select('*').limit(1).single();
-    if (data) return data;
-  }
+  const client = getDatabase();
+  if (client) return (await client.from('availability_settings').select('*').order('id').limit(1).single().throwOnError()).data;
   const db = readLocalDB();
   return db.settings;
 }
 
 export async function updateSettings(settings: Partial<AvailabilitySettings>): Promise<AvailabilitySettings> {
+  const client = getDatabase();
+  if (client) {
+    const current = await getSettings();
+    const { opening_time, closing_time, slot_interval_minutes, appointment_duration_minutes, default_capacity } = settings;
+    return (await client.from('availability_settings').update({
+      opening_time, closing_time, slot_interval_minutes, appointment_duration_minutes, default_capacity,
+    }).eq('id', current.id).select().single().throwOnError()).data;
+  }
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -348,11 +318,15 @@ export async function updateSettings(settings: Partial<AvailabilitySettings>): P
 // ----------------------------------------------------------------------
 
 export async function getBreakTimes(): Promise<BreakTime[]> {
+  const client = getDatabase();
+  if (client) return (await client.from('break_times').select('*').order('start_time').throwOnError()).data ?? [];
   const db = readLocalDB();
   return db.breakTimes;
 }
 
 export async function addBreakTime(breakTime: Omit<BreakTime, 'id'>): Promise<BreakTime> {
+  const client = getDatabase();
+  if (client) return (await client.from('break_times').insert(breakTime).select().single().throwOnError()).data;
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -370,6 +344,8 @@ export async function addBreakTime(breakTime: Omit<BreakTime, 'id'>): Promise<Br
 }
 
 export async function deleteBreakTime(id: string): Promise<boolean> {
+  const client = getDatabase();
+  if (client) return Boolean((await client.from('break_times').delete().eq('id', id).select('id').maybeSingle().throwOnError()).data);
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -386,6 +362,40 @@ export async function deleteBreakTime(id: string): Promise<boolean> {
 // ----------------------------------------------------------------------
 
 export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
+  const client = getDatabase();
+  if (client) {
+    if (!isValidBookingDate(dateISO)) return [];
+    let { data: slots } = await client.from('time_slots').select('*').eq('slot_date', dateISO).order('start_time').throwOnError();
+    if (!slots?.length) {
+      const defaults = generateDefaultSlotsForDate(dateISO, await getSettings());
+      if (!defaults.length) return [];
+      await client.rpc('replace_salon_schedule', {
+        p_date: dateISO,
+        p_slots: defaults.map(({ start_time, end_time, capacity }) => ({ start_time, end_time, capacity })),
+        p_only_if_missing: true,
+      }).throwOnError();
+      ({ data: slots } = await client.from('time_slots').select('*').eq('slot_date', dateISO).order('start_time').throwOnError());
+    }
+    const [blocks, breaks, bookings] = await Promise.all([
+      client.from('blocked_slots').select('start_time, reason').eq('slot_date', dateISO).throwOnError(),
+      getBreakTimes(),
+      client.from('bookings').select('start_time').eq('appointment_date', dateISO).eq('status', 'confirmed').throwOnError(),
+    ]);
+    return (slots ?? []).filter((slot) => slot.is_active).map((slot) => {
+      const block = blocks.data?.find((entry) => entry.start_time === slot.start_time);
+      const pause = breaks.find((entry) => entry.is_active && (!entry.slot_date || entry.slot_date === dateISO)
+        && slot.start_time < entry.end_time && slot.end_time > entry.start_time);
+      return {
+        ...slot,
+        booked_count: bookings.data?.filter((booking) => booking.start_time === slot.start_time).length ?? 0,
+        is_blocked: Boolean(block),
+        block_reason: block?.reason,
+        is_break: Boolean(pause),
+        break_reason: pause?.reason,
+        is_expired: isTimeSlotExpired(dateISO, slot.start_time),
+      };
+    });
+  }
   // Validate date is within Today/Tomorrow
   if (!isValidBookingDate(dateISO)) {
     return [];
@@ -441,9 +451,8 @@ export async function getSlotsForDate(dateISO: string): Promise<TimeSlot[]> {
     });
 }
 
-export async function getSlotSummary(dateISO: string): Promise<SlotAvailabilitySummary> {
-  const slots = await getSlotsForDate(dateISO);
-  let total = slots.length;
+export function getSlotSummary(slots: TimeSlot[]): SlotAvailabilitySummary {
+  const total = slots.length;
   let booked = 0;
   let blocked = 0;
   let available = 0;
@@ -470,6 +479,10 @@ export async function blockSlot(
   endTime: string,
   reason: string = 'Blocked by Salon Admin'
 ): Promise<BlockedSlot> {
+  const client = getDatabase();
+  if (client) return (await client.from('blocked_slots').upsert({
+    slot_date: dateISO, start_time: startTime, end_time: endTime, reason,
+  }, { onConflict: 'slot_date,start_time' }).select().single().throwOnError()).data;
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -500,6 +513,8 @@ export async function blockSlot(
 }
 
 export async function unblockSlot(dateISO: string, startTime: string): Promise<boolean> {
+  const client = getDatabase();
+  if (client) return Boolean((await client.from('blocked_slots').delete().eq('slot_date', dateISO).eq('start_time', startTime).select('id').maybeSingle().throwOnError()).data);
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -521,6 +536,18 @@ export async function bulkGenerateSlots(
   intervalMinutes: number,
   capacity: number
 ): Promise<TimeSlot[]> {
+  const client = getDatabase();
+  if (client) {
+    const slots = generateDefaultSlotsForDate(dateISO, {
+      opening_time: openingTime, closing_time: closingTime, slot_interval_minutes: intervalMinutes,
+      appointment_duration_minutes: intervalMinutes, default_capacity: capacity,
+    });
+    await client.rpc('replace_salon_schedule', {
+      p_date: dateISO,
+      p_slots: slots.map(({ start_time, end_time, capacity: slotCapacity }) => ({ start_time, end_time, capacity: slotCapacity })),
+    }).throwOnError();
+    return getSlotsForDate(dateISO);
+  }
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -563,6 +590,17 @@ export async function bulkGenerateSlots(
 }
 
 export async function copyTodaySlotsToTomorrow(): Promise<boolean> {
+  const client = getDatabase();
+  if (client) {
+    const { today, tomorrow } = getTwoAllowedDays();
+    const slots = await getSlotsForDate(today.dateISO);
+    if (!slots.length) return false;
+    await client.rpc('replace_salon_schedule', {
+      p_date: tomorrow.dateISO,
+      p_slots: slots.map(({ start_time, end_time, capacity }) => ({ start_time, end_time, capacity })),
+    }).throwOnError();
+    return true;
+  }
   const { today, tomorrow } = getTwoAllowedDays();
   const release = await acquireLock();
   try {
@@ -611,6 +649,33 @@ export async function bookAppointment(request: BookingRequest): Promise<{
   booking: Booking;
   cancellationToken: string;
 }> {
+  const client = getDatabase();
+  if (client) {
+    await getSlotsForDate(request.appointment_date);
+    const cancellationToken = generateToken();
+    const reference = generateBookingReference();
+    const { data } = await client.rpc('book_appointment_atomic', {
+      p_full_name: request.full_name,
+      p_phone: request.phone,
+      p_service_id: request.service_id,
+      p_appointment_date: request.appointment_date,
+      p_start_time: request.start_time,
+      p_booking_ref: reference,
+      p_token_hash: hashToken(cancellationToken),
+      p_notes: request.notes ?? null,
+    }).throwOnError();
+    const booking: Booking = {
+      id: data.booking_id,
+      booking_reference: reference,
+      customer_id: data.customer_id,
+      service_id: request.service_id,
+      appointment_date: data.appointment_date,
+      start_time: data.start_time,
+      end_time: data.end_time,
+      status: 'confirmed',
+    };
+    return { booking, cancellationToken };
+  }
   const release = await acquireLock();
   try {
     const { today, tomorrow } = getTwoAllowedDays();
@@ -758,12 +823,27 @@ export async function getBookings(params?: {
   query?: string;
   limit?: number;
 }): Promise<Booking[]> {
-  const db = readLocalDB();
-  let list = db.bookings.map((b) => {
-    const customer = db.customers.find((c) => c.id === b.customer_id);
-    const service = db.services.find((s) => s.id === b.service_id);
-    return { ...b, customer, service };
-  });
+  const client = getDatabase();
+  let list: Booking[];
+  if (client) {
+    let query = client.from('bookings').select(bookingSelect).order('appointment_date').order('start_time').order('id');
+    if (params?.date) query = query.eq('appointment_date', params.date);
+    if (params?.status && params.status !== 'all') query = query.eq('status', params.status);
+    list = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data } = await query.range(offset, offset + 499).throwOnError();
+      if (!data?.length) break;
+      list.push(...data as unknown as Booking[]);
+      if (data.length < 500) break;
+    }
+  } else {
+    const db = readLocalDB();
+    list = db.bookings.map((b) => {
+      const customer = db.customers.find((c) => c.id === b.customer_id);
+      const service = db.services.find((s) => s.id === b.service_id);
+      return { ...b, customer, service };
+    });
+  }
 
   if (params?.date) {
     list = list.filter((b) => b.appointment_date === params.date);
@@ -794,6 +874,8 @@ export async function getBookings(params?: {
 }
 
 export async function getBookingByReference(reference: string): Promise<Booking | null> {
+  const client = getDatabase();
+  if (client) return (await client.from('bookings').select(bookingSelect).eq('booking_reference', reference.trim().toUpperCase()).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data;
   const db = readLocalDB();
   const booking = db.bookings.find(
     (b) => b.booking_reference.toUpperCase() === reference.trim().toUpperCase()
@@ -806,6 +888,8 @@ export async function getBookingByReference(reference: string): Promise<Booking 
 }
 
 export async function getBookingByCancelToken(token: string): Promise<Booking | null> {
+  const client = getDatabase();
+  if (client) return (await client.from('bookings').select(bookingSelect).eq('cancellation_token_hash', hashToken(token)).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data;
   const tokenHash = hashToken(token);
   const db = readLocalDB();
   const booking = db.bookings.find((b) => b.cancellation_token_hash === tokenHash);
@@ -817,6 +901,15 @@ export async function getBookingByCancelToken(token: string): Promise<Booking | 
 }
 
 export async function cancelBookingWithToken(token: string): Promise<boolean> {
+  const client = getDatabase();
+  if (client) {
+    const booking = await getBookingByCancelToken(token);
+    if (!booking) return false;
+    if (booking.status === 'cancelled') return true;
+    const updated = await client.from('bookings').update({ status: 'cancelled' })
+      .eq('id', booking.id).eq('status', 'confirmed').select('id').maybeSingle().throwOnError();
+    return Boolean(updated.data);
+  }
   const release = await acquireLock();
   try {
     const tokenHash = hashToken(token);
@@ -839,6 +932,11 @@ export async function updateBookingStatus(
   bookingId: string,
   status: BookingStatus
 ): Promise<Booking | null> {
+  const client = getDatabase();
+  if (client) {
+    const query = client.from('bookings').update({ status }).eq('id', bookingId);
+    return (await query.select(bookingSelect).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data;
+  }
   const release = await acquireLock();
   try {
     const db = readLocalDB();
@@ -862,6 +960,19 @@ export async function updateBookingStatus(
 // ----------------------------------------------------------------------
 
 export async function getCustomers(searchQuery?: string): Promise<Customer[]> {
+  const client = getDatabase();
+  if (client) {
+    const { data } = await client.from('customers').select('*, bookings(appointment_date)').throwOnError();
+    const query = searchQuery?.toLowerCase();
+    return (data ?? [])
+      .filter((customer) => !query || customer.full_name.toLowerCase().includes(query) || customer.phone.includes(query))
+      .map(({ bookings, ...customer }) => ({
+        ...customer,
+        total_bookings: bookings.length,
+        last_visit: bookings.map((booking: { appointment_date: string }) => booking.appointment_date).sort().at(-1),
+      }))
+      .sort((a, b) => b.total_bookings - a.total_bookings);
+  }
   const db = readLocalDB();
   let customers = db.customers.map((c) => {
     const customerBookings = db.bookings.filter((b) => b.customer_id === c.id);
@@ -889,6 +1000,13 @@ export async function getCustomerDetails(customerId: string): Promise<{
   customer: Customer;
   bookings: Booking[];
 } | null> {
+  const client = getDatabase();
+  if (client) {
+    const { data: customer } = await client.from('customers').select('*').eq('id', customerId).maybeSingle().throwOnError();
+    if (!customer) return null;
+    const { data: bookings } = await client.from('bookings').select(bookingSelect).eq('customer_id', customerId).order('appointment_date', { ascending: false }).throwOnError();
+    return { customer, bookings: bookings as unknown as Booking[] };
+  }
   const db = readLocalDB();
   const customer = db.customers.find((c) => c.id === customerId);
   if (!customer) return null;
@@ -910,17 +1028,21 @@ export async function getCustomerDetails(customerId: string): Promise<{
 
 export async function getAdminAnalytics() {
   const { today, tomorrow } = getTwoAllowedDays();
-  const db = readLocalDB();
+  const client = getDatabase();
+  const bookings = await getBookings();
+  const totalCustomers = client
+    ? (await client.from('customers').select('id', { head: true, count: 'exact' }).throwOnError()).count ?? 0
+    : readLocalDB().customers.length;
 
-  const todayBookings = db.bookings.filter((b) => b.appointment_date === today.dateISO);
-  const tomorrowBookings = db.bookings.filter((b) => b.appointment_date === tomorrow.dateISO);
-  const completedBookings = db.bookings.filter((b) => b.status === 'completed');
-  const cancelledBookings = db.bookings.filter((b) => b.status === 'cancelled');
+  const todayBookings = bookings.filter((b) => b.appointment_date === today.dateISO);
+  const tomorrowBookings = bookings.filter((b) => b.appointment_date === tomorrow.dateISO);
+  const completedBookings = bookings.filter((b) => b.status === 'completed');
+  const cancelledBookings = bookings.filter((b) => b.status === 'cancelled');
 
   // Service breakdown
   const serviceStats: Record<string, number> = {};
-  for (const b of db.bookings) {
-    const s = db.services.find((srv) => srv.id === b.service_id);
+  for (const b of bookings) {
+    const s = b.service;
     const sName = s?.name || 'Other';
     serviceStats[sName] = (serviceStats[sName] || 0) + 1;
   }
@@ -930,8 +1052,8 @@ export async function getAdminAnalytics() {
     tomorrowCount: tomorrowBookings.length,
     completedCount: completedBookings.length,
     cancelledCount: cancelledBookings.length,
-    totalBookings: db.bookings.length,
-    totalCustomers: db.customers.length,
+    totalBookings: bookings.length,
+    totalCustomers: totalCustomers,
     serviceStats,
     todayISO: today.dateISO,
     tomorrowISO: tomorrow.dateISO,

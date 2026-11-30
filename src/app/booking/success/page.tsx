@@ -57,7 +57,9 @@ function BookingSuccessContent() {
         return;
       }
       try {
-        const res = await fetch(`/api/bookings/${bookingRef}`);
+        const res = await fetch(`/api/bookings/${encodeURIComponent(bookingRef)}`, {
+          headers: cancellationToken ? { 'x-booking-token': cancellationToken } : {},
+        });
         const data = await res.json();
         if (data.success && data.booking) {
           setBooking(data.booking);
@@ -72,7 +74,7 @@ function BookingSuccessContent() {
       }
     }
     loadBooking();
-  }, [bookingRef]);
+  }, [bookingRef, cancellationToken]);
 
   // Handle Cancellation
   const handleCancelBooking = async () => {
