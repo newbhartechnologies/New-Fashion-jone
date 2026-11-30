@@ -2,16 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --brand-primary: #7029E8;
-  --brand-secondary: #A78BFA;
-  --brand-dark: #21133D;
-  --surface-bg: #F8F7FC;
-  --surface-card: #FFFFFF;
-  --success: #22C55E;
-  --danger: #EF4444;
-}
-
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -21,8 +11,7 @@ html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  background-color: var(--surface-bg);
-  color: var(--brand-dark);
+  @apply bg-surface-bg text-brand-900;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -47,10 +36,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8B4FE;
+  @apply bg-brand-300;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A78BFA;
+  @apply bg-brand-400;
 }

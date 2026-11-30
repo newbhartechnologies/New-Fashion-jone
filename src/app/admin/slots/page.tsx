@@ -271,14 +271,14 @@ export default function AdminSlotsPage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 flex items-center justify-between sticky top-0 z-30">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 flex items-center justify-between sticky top-0 z-30">
         <div>
           <h1 className="text-lg font-black text-brand-900 leading-tight">Slot Management</h1>
           <p className="text-xs text-gray-500">Manage Today & Tomorrow Appointments</p>
         </div>
         <button
           onClick={() => loadSlots(selectedDate)}
-          className="w-8 h-8 rounded-full bg-purple-50 text-brand-700 flex items-center justify-center hover:bg-purple-100 transition-all"
+          className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 transition-all"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -287,7 +287,7 @@ export default function AdminSlotsPage() {
       <div className="px-5 pt-4 space-y-5">
         {/* Slot Overview Counter Cards */}
         <section className="grid grid-cols-4 gap-2">
-          <div className="bg-white border border-purple-100 rounded-2xl p-2.5 text-center shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-2.5 text-center shadow-sm">
             <span className="text-[10px] font-semibold text-gray-500 block">Total</span>
             <span className="text-lg font-black text-gray-900">{summary.total}</span>
           </div>
@@ -317,7 +317,7 @@ export default function AdminSlotsPage() {
               className={`p-3.5 rounded-2xl border text-left transition-all ${
                 selectedDate === allowedDays.today.dateISO
                   ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-soft'
-                  : 'bg-white border-purple-100 text-gray-800 hover:border-purple-200'
+                  : 'bg-white border-brand-100 text-gray-800 hover:border-brand-200'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
@@ -341,7 +341,7 @@ export default function AdminSlotsPage() {
               className={`p-3.5 rounded-2xl border text-left transition-all ${
                 selectedDate === allowedDays.tomorrow.dateISO
                   ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-soft'
-                  : 'bg-white border-purple-100 text-gray-800 hover:border-purple-200'
+                  : 'bg-white border-brand-100 text-gray-800 hover:border-brand-200'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
@@ -376,7 +376,7 @@ export default function AdminSlotsPage() {
             type="button"
             onClick={handleCopyTodayToTomorrow}
             title="Copy Today's Schedule to Tomorrow"
-            className="py-2.5 px-3 bg-purple-50 hover:bg-purple-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95 border border-purple-200/80"
+            className="py-2.5 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95 border border-brand-200/80"
           >
             <Copy className="w-4 h-4" />
             <span>Copy to Tomorrow</span>
@@ -435,7 +435,7 @@ export default function AdminSlotsPage() {
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
           ) : slots.length === 0 ? (
-            <div className="bg-white border border-purple-100 rounded-2xl p-8 text-center text-xs text-gray-500">
+            <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500">
               No slots found. Tap <strong>+ Add / Generate Slots</strong> to create appointments.
             </div>
           ) : (
@@ -500,7 +500,7 @@ export default function AdminSlotsPage() {
       {selectedSlotDetails && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end justify-center p-3 animate-fadeIn">
           <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated">
-            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+            <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <div>
                 <h3 className="font-black text-base text-brand-900">
                   {formatTime12h(selectedSlotDetails.start_time)} Slot
@@ -584,7 +584,7 @@ export default function AdminSlotsPage() {
               </div>
             ) : (
               <div className="space-y-3 text-center py-2">
-                <div className="w-12 h-12 rounded-2xl bg-purple-50 text-brand-600 flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
                   <Clock className="w-6 h-6" />
                 </div>
                 <div>
@@ -615,7 +615,7 @@ export default function AdminSlotsPage() {
             onSubmit={handleGenerateSlots}
             className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+            <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">Generate Slots</h3>
               <button
                 type="button"
@@ -635,7 +635,7 @@ export default function AdminSlotsPage() {
                     value={genOpeningTime}
                     onChange={(e) => setGenOpeningTime(e.target.value)}
                     required
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                   />
                 </div>
                 <div>
@@ -645,7 +645,7 @@ export default function AdminSlotsPage() {
                     value={genClosingTime}
                     onChange={(e) => setGenClosingTime(e.target.value)}
                     required
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                   />
                 </div>
               </div>
@@ -656,7 +656,7 @@ export default function AdminSlotsPage() {
                   <select
                     value={genInterval}
                     onChange={(e) => setGenInterval(e.target.value)}
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                   >
                     <option value="30">30 minutes</option>
                     <option value="45">45 minutes</option>
@@ -672,7 +672,7 @@ export default function AdminSlotsPage() {
                     value={genCapacity}
                     onChange={(e) => setGenCapacity(e.target.value)}
                     required
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                   />
                 </div>
               </div>
@@ -686,7 +686,7 @@ export default function AdminSlotsPage() {
                     className={`py-2 px-3 rounded-xl border font-bold text-center ${
                       genApplyTarget === 'selected'
                         ? 'bg-brand-600 text-white border-brand-600'
-                        : 'bg-white border-purple-100 text-gray-700'
+                        : 'bg-white border-brand-100 text-gray-700'
                     }`}
                   >
                     Selected Day Only
@@ -697,7 +697,7 @@ export default function AdminSlotsPage() {
                     className={`py-2 px-3 rounded-xl border font-bold text-center ${
                       genApplyTarget === 'both'
                         ? 'bg-brand-600 text-white border-brand-600'
-                        : 'bg-white border-purple-100 text-gray-700'
+                        : 'bg-white border-brand-100 text-gray-700'
                     }`}
                   >
                     Today & Tomorrow
@@ -724,7 +724,7 @@ export default function AdminSlotsPage() {
             onSubmit={handleAddBreak}
             className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+            <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">Configure Break Time</h3>
               <button
                 type="button"
@@ -744,7 +744,7 @@ export default function AdminSlotsPage() {
                     value={breakStart}
                     onChange={(e) => setBreakStart(e.target.value)}
                     required
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                   />
                 </div>
                 <div>
@@ -754,7 +754,7 @@ export default function AdminSlotsPage() {
                     value={breakEnd}
                     onChange={(e) => setBreakEnd(e.target.value)}
                     required
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                   />
                 </div>
               </div>
@@ -767,7 +767,7 @@ export default function AdminSlotsPage() {
                   onChange={(e) => setBreakReason(e.target.value)}
                   placeholder="e.g. Lunch Break, Staff Tea"
                   required
-                  className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl"
                 />
               </div>
             </div>

@@ -122,11 +122,11 @@ export default function AdminServicesPage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 sticky top-0 z-30 flex items-center justify-between">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 sticky top-0 z-30 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/more"
-            className="w-8 h-8 rounded-xl bg-purple-50 text-brand-700 flex items-center justify-center"
+            className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -152,7 +152,7 @@ export default function AdminServicesPage() {
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : services.length === 0 ? (
-          <div className="bg-white border border-purple-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
             No services found. Click <strong>Add Service</strong> to add one.
           </div>
         ) : (
@@ -160,14 +160,14 @@ export default function AdminServicesPage() {
             <div
               key={service.id}
               className={`bg-white border rounded-2xl p-4 shadow-sm transition-all space-y-3 ${
-                service.is_active ? 'border-purple-100' : 'border-gray-200 opacity-60'
+                service.is_active ? 'border-brand-100' : 'border-gray-200 opacity-60'
               }`}
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-3">
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      service.is_active ? 'bg-purple-50 text-brand-600' : 'bg-gray-100 text-gray-400'
+                      service.is_active ? 'bg-brand-50 text-brand-600' : 'bg-gray-100 text-gray-400'
                     }`}
                   >
                     <Scissors className="w-5 h-5" />
@@ -199,7 +199,7 @@ export default function AdminServicesPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 border-t border-purple-50 flex items-center justify-between gap-2 text-xs">
+              <div className="pt-2 border-t border-brand-50 flex items-center justify-between gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => handleToggleActive(service)}
@@ -216,7 +216,7 @@ export default function AdminServicesPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenEdit(service)}
-                  className="py-1.5 px-3 bg-purple-50 hover:bg-purple-100 active:scale-95 text-brand-700 font-bold rounded-xl flex items-center gap-1 transition-all"
+                  className="py-1.5 px-3 bg-brand-50 hover:bg-brand-100 active:scale-95 text-brand-700 font-bold rounded-xl flex items-center gap-1 transition-all"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                   <span>Edit Details</span>
@@ -234,7 +234,7 @@ export default function AdminServicesPage() {
             onSubmit={handleSave}
             className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+            <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">
                 {editingService ? 'Edit Service' : 'Add New Service'}
               </h3>
@@ -256,7 +256,7 @@ export default function AdminServicesPage() {
                   placeholder="e.g. Hair Cut & Wash"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900"
+                  className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900"
                 />
               </div>
 
@@ -267,7 +267,7 @@ export default function AdminServicesPage() {
                   placeholder="Short description of the treatment"
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
-                  className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900"
+                  className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900"
                 />
               </div>
 
@@ -280,7 +280,7 @@ export default function AdminServicesPage() {
                     min="0"
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900 font-bold"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900 font-bold"
                   />
                 </div>
 
@@ -293,7 +293,7 @@ export default function AdminServicesPage() {
                     step="5"
                     value={formDuration}
                     onChange={(e) => setFormDuration(e.target.value)}
-                    className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900"
+                    className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900"
                   />
                 </div>
               </div>

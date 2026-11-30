@@ -97,7 +97,7 @@ export default function AdminDashboardPage() {
       <header className="bg-gradient-to-r from-brand-900 to-brand-700 text-white px-5 pt-6 pb-6 rounded-b-3xl shadow-soft">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <div className="flex items-center gap-1.5 text-purple-200 text-xs font-semibold">
+            <div className="flex items-center gap-1.5 text-brand-200 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Store Admin</span>
             </div>
@@ -113,16 +113,16 @@ export default function AdminDashboardPage() {
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
-            <div className="w-8 h-8 rounded-full bg-purple-200 text-brand-900 font-bold text-xs flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-brand-200 text-brand-900 font-bold text-xs flex items-center justify-center">
               FZ
             </div>
           </div>
         </div>
 
         {/* Current Date Banner */}
-        <div className="bg-white/10 backdrop-blur-md rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs text-purple-100">
+        <div className="bg-white/10 backdrop-blur-md rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs text-brand-100">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-purple-200" />
+            <Calendar className="w-4 h-4 text-brand-200" />
             <span>Today: {analytics?.todayISO || 'Live'} (Asia/Kolkata)</span>
           </div>
           <span className="font-semibold text-green-300 flex items-center gap-1">
@@ -137,10 +137,10 @@ export default function AdminDashboardPage() {
         {/* 2-Column Compact Analytics Grid */}
         <section className="grid grid-cols-2 gap-3">
           {/* Today's Bookings */}
-          <div className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center justify-between text-gray-500 mb-1">
               <span className="text-[11px] font-semibold">Today&apos;s Bookings</span>
-              <div className="w-6 h-6 rounded-lg bg-purple-50 text-brand-600 flex items-center justify-center">
+              <div className="w-6 h-6 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
                 <Calendar className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Tomorrow's Bookings */}
-          <div className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center justify-between text-gray-500 mb-1">
               <span className="text-[11px] font-semibold">Tomorrow&apos;s Bookings</span>
               <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -165,7 +165,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Completed Bookings */}
-          <div className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center justify-between text-gray-500 mb-1">
               <span className="text-[11px] font-semibold">Completed</span>
               <div className="w-6 h-6 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
@@ -179,7 +179,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Cancelled Bookings */}
-          <div className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center justify-between text-gray-500 mb-1">
               <span className="text-[11px] font-semibold">Cancelled</span>
               <div className="w-6 h-6 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
@@ -207,7 +207,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Tabs */}
-          <div className="bg-purple-100/50 p-1 rounded-xl grid grid-cols-3 gap-1 text-xs font-bold text-center">
+          <div className="bg-brand-100/50 p-1 rounded-xl grid grid-cols-3 gap-1 text-xs font-bold text-center">
             <button
               onClick={() => setActiveTab('today')}
               className={`py-2 rounded-lg transition-all ${
@@ -246,8 +246,8 @@ export default function AdminDashboardPage() {
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
           ) : displayedList.length === 0 ? (
-            <div className="bg-white border border-purple-100 rounded-2xl p-8 text-center space-y-2 shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-purple-50 text-brand-500 flex items-center justify-center mx-auto">
+            <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center space-y-2 shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-500 flex items-center justify-center mx-auto">
                 <CalendarCheck className="w-6 h-6" />
               </div>
               <p className="text-xs font-bold text-brand-900">No Bookings Yet</p>
@@ -269,11 +269,11 @@ export default function AdminDashboardPage() {
                 return (
                   <div
                     key={booking.id}
-                    className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm space-y-3 hover:border-purple-200 transition-all"
+                    className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm space-y-3 hover:border-brand-200 transition-all"
                   >
                     {/* Top Row: Ref & Status */}
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono font-bold text-brand-700 bg-purple-50 px-2 py-0.5 rounded-md">
+                      <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
                         {booking.booking_reference}
                       </span>
                       <span
@@ -302,7 +302,7 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {/* Time Badge */}
-                      <div className="bg-purple-50 px-2.5 py-1.5 rounded-xl border border-purple-100 text-right">
+                      <div className="bg-brand-50 px-2.5 py-1.5 rounded-xl border border-brand-100 text-right">
                         <div className="text-xs font-black text-brand-900 flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5 text-brand-600" />
                           {formatTime12h(booking.start_time)}
@@ -314,7 +314,7 @@ export default function AdminDashboardPage() {
                     </div>
 
                     {/* Action Bar */}
-                    <div className="pt-2 border-t border-purple-50 flex items-center justify-between gap-2">
+                    <div className="pt-2 border-t border-brand-50 flex items-center justify-between gap-2">
                       {/* Direct Phone Dial Button */}
                       <a
                         href={`tel:+91${booking.customer?.phone || ''}`}
@@ -330,7 +330,7 @@ export default function AdminDashboardPage() {
                           type="button"
                           disabled={isItemUpdating}
                           onClick={() => handleUpdateStatus(booking.id, 'completed')}
-                          className="py-2 px-3 bg-purple-50 hover:bg-purple-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95 disabled:opacity-50"
+                          className="py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95 disabled:opacity-50"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Done</span>
@@ -363,7 +363,7 @@ export default function AdminDashboardPage() {
 
         {/* Service Popularity Breakdown */}
         {analytics?.serviceStats && Object.keys(analytics.serviceStats).length > 0 && (
-          <section className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm space-y-3">
+          <section className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm space-y-3">
             <h3 className="text-xs font-bold text-brand-900 flex items-center gap-1.5">
               <TrendingUp className="w-4 h-4 text-brand-600" />
               Service Demand
@@ -373,7 +373,7 @@ export default function AdminDashboardPage() {
                 <div key={serviceName} className="flex items-center justify-between text-xs">
                   <span className="text-gray-600 font-medium">{serviceName}</span>
                   <div className="flex items-center gap-2">
-                    <div className="w-24 bg-purple-50 rounded-full h-2 overflow-hidden">
+                    <div className="w-24 bg-brand-50 rounded-full h-2 overflow-hidden">
                       <div
                         className="bg-brand-600 h-full rounded-full"
                         style={{

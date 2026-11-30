@@ -192,11 +192,11 @@ function BookPageContent() {
   return (
     <div className="flex flex-col flex-1 pb-32">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-5 py-4 border-b border-purple-100 flex items-center justify-between">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-brand-300 to-lavender backdrop-blur-md px-5 py-4 border-b border-brand-100 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="w-9 h-9 rounded-xl bg-purple-50 text-brand-700 flex items-center justify-center hover:bg-purple-100 active:scale-95 transition-all"
+            className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 active:scale-95 transition-all"
             aria-label="Back to Home"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -236,7 +236,7 @@ function BookPageContent() {
             <span className="text-[11px] text-gray-500">No login required</span>
           </div>
 
-          <div className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm space-y-3.5">
+          <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm space-y-3.5">
             {/* Full Name */}
             <div>
               <label htmlFor="fullName" className="block text-xs font-semibold text-gray-700 mb-1">
@@ -257,8 +257,8 @@ function BookPageContent() {
                       setValidationErrors((prev) => ({ ...prev, fullName: '' }));
                     }
                   }}
-                  className={`w-full pl-9 pr-3 py-2.5 bg-purple-50/40 border ${
-                    validationErrors.fullName ? 'border-red-400 focus:ring-red-200' : 'border-purple-200/80 focus:border-brand-600 focus:ring-brand-100'
+                  className={`w-full pl-9 pr-3 py-2.5 bg-brand-50/40 border ${
+                    validationErrors.fullName ? 'border-red-400 focus:ring-red-200' : 'border-brand-200/80 focus:border-brand-600 focus:ring-brand-100'
                   } rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all`}
                 />
               </div>
@@ -273,7 +273,7 @@ function BookPageContent() {
                 Mobile Number <span className="text-red-500">*</span>
               </label>
               <div className="relative flex">
-                <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-purple-200/80 bg-purple-50 text-gray-600 text-xs font-semibold">
+                <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-brand-200/80 bg-brand-50 text-gray-600 text-xs font-semibold">
                   +91
                 </span>
                 <input
@@ -289,8 +289,8 @@ function BookPageContent() {
                       setValidationErrors((prev) => ({ ...prev, phone: '' }));
                     }
                   }}
-                  className={`w-full px-3 py-2.5 bg-purple-50/40 border ${
-                    validationErrors.phone ? 'border-red-400 focus:ring-red-200' : 'border-purple-200/80 focus:border-brand-600 focus:ring-brand-100'
+                  className={`w-full px-3 py-2.5 bg-brand-50/40 border ${
+                    validationErrors.phone ? 'border-red-400 focus:ring-red-200' : 'border-brand-200/80 focus:border-brand-600 focus:ring-brand-100'
                   } rounded-r-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all`}
                 />
               </div>
@@ -340,14 +340,14 @@ function BookPageContent() {
                     }}
                     className={`text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between ${
                       isSelected
-                        ? 'bg-purple-50/80 border-brand-600 shadow-soft ring-1 ring-brand-600'
-                        : 'bg-white border-purple-100 hover:border-purple-200'
+                        ? 'bg-brand-50/80 border-brand-600 shadow-soft ring-1 ring-brand-600'
+                        : 'bg-white border-brand-100 hover:border-brand-200'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          isSelected ? 'bg-brand-600 text-white' : 'bg-purple-50 text-brand-600'
+                          isSelected ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-600'
                         }`}
                       >
                         {service.name.toLowerCase().includes('beard') ? (
@@ -419,7 +419,7 @@ function BookPageContent() {
                 className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${
                   selectedDate === allowedDays.today.dateISO
                     ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-elevated'
-                    : 'bg-white border-purple-100 hover:border-purple-200 text-gray-900'
+                    : 'bg-white border-brand-100 hover:border-brand-200 text-gray-900'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
@@ -447,7 +447,7 @@ function BookPageContent() {
                 </div>
                 <div
                   className={`text-xs mt-0.5 ${
-                    selectedDate === allowedDays.today.dateISO ? 'text-purple-200' : 'text-gray-500'
+                    selectedDate === allowedDays.today.dateISO ? 'text-brand-200' : 'text-gray-500'
                   }`}
                 >
                   Available appointments
@@ -464,7 +464,7 @@ function BookPageContent() {
                 className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${
                   selectedDate === allowedDays.tomorrow.dateISO
                     ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-elevated'
-                    : 'bg-white border-purple-100 hover:border-purple-200 text-gray-900'
+                    : 'bg-white border-brand-100 hover:border-brand-200 text-gray-900'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
@@ -492,7 +492,7 @@ function BookPageContent() {
                 </div>
                 <div
                   className={`text-xs mt-0.5 ${
-                    selectedDate === allowedDays.tomorrow.dateISO ? 'text-purple-200' : 'text-gray-500'
+                    selectedDate === allowedDays.tomorrow.dateISO ? 'text-brand-200' : 'text-gray-500'
                   }`}
                 >
                   Available appointments
@@ -521,7 +521,7 @@ function BookPageContent() {
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
           ) : slots.length === 0 ? (
-            <div className="p-6 bg-purple-50/50 rounded-2xl border border-purple-100 text-center text-xs text-gray-500">
+            <div className="p-6 bg-brand-50/50 rounded-2xl border border-brand-100 text-center text-xs text-gray-500">
               No slots configured for this date yet. Please contact the salon.
             </div>
           ) : (
@@ -566,7 +566,7 @@ function BookPageContent() {
                         ? 'bg-brand-600 border-brand-600 text-white shadow-soft scale-[1.02]'
                         : isDisabled
                         ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-60'
-                        : 'bg-white border-purple-100 hover:border-brand-400 text-gray-800'
+                        : 'bg-white border-brand-100 hover:border-brand-400 text-gray-800'
                     }`}
                   >
                     <span className="font-bold text-xs">{formatTime12h(slot.start_time)}</span>
@@ -598,13 +598,13 @@ function BookPageContent() {
             placeholder="e.g. skin allergy, specific styling request"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-3 py-2 bg-purple-50/40 border border-purple-200/80 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600"
+            className="w-full px-3 py-2 bg-brand-50/40 border border-brand-200/80 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600"
           />
         </div>
       </form>
 
       {/* STICKY BOTTOM SUBMISSION BAR */}
-      <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white/95 backdrop-blur-md border-t border-purple-100 p-4 shadow-elevated z-40">
+      <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white/95 backdrop-blur-md border-t border-brand-100 p-4 shadow-elevated z-40">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2 text-xs">
           <div className="w-full">
             <span className="text-gray-500">Services: </span>
@@ -625,7 +625,7 @@ function BookPageContent() {
           type="button"
           onClick={handleSubmit}
           disabled={isSubmitting}
-          className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] disabled:opacity-70 text-white rounded-xl font-bold text-sm shadow-soft flex items-center justify-center gap-2 transition-all"
+          className="w-full py-3.5 bg-gradient-to-r from-brand-600 to-brand-800 hover:from-brand-700 hover:to-brand-900 active:scale-[0.98] disabled:opacity-70 text-white rounded-xl font-bold text-sm shadow-soft flex items-center justify-center gap-2 transition-all"
         >
           {isSubmitting ? (
             <>

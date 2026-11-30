@@ -120,14 +120,14 @@ export default function AdminBookingsPage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 sticky top-0 z-30 flex items-center justify-between">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 sticky top-0 z-30 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-black text-brand-900 leading-tight">All Bookings</h1>
           <p className="text-xs text-gray-500">Live Customer Queue & Historical Records</p>
         </div>
         <button
           onClick={loadBookings}
-          className="w-8 h-8 rounded-full bg-purple-50 text-brand-700 flex items-center justify-center hover:bg-purple-100 transition-all"
+          className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 transition-all"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -144,12 +144,12 @@ export default function AdminBookingsPage() {
             placeholder="Search by customer name, phone, or reference..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 bg-white border border-purple-200/80 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 shadow-sm"
+            className="w-full pl-9 pr-3 py-2.5 bg-white border border-brand-200/80 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 shadow-sm"
           />
         </div>
 
         {/* Date Filter Pills */}
-        <div className="grid grid-cols-3 gap-1.5 bg-purple-100/50 p-1 rounded-xl text-xs font-bold text-center">
+        <div className="grid grid-cols-3 gap-1.5 bg-brand-100/50 p-1 rounded-xl text-xs font-bold text-center">
           <button
             onClick={() => setDateFilter('today')}
             className={`py-1.5 rounded-lg transition-all ${
@@ -185,7 +185,7 @@ export default function AdminBookingsPage() {
               className={`px-3 py-1 rounded-full font-semibold shrink-0 transition-all text-[11px] ${
                 statusFilter === st
                   ? 'bg-brand-900 text-white'
-                  : 'bg-white border border-purple-100 text-gray-600 hover:border-purple-200'
+                  : 'bg-white border border-brand-100 text-gray-600 hover:border-brand-200'
               }`}
             >
               {st === 'all' ? 'All Status' : st.replace('_', ' ').toUpperCase()}
@@ -199,7 +199,7 @@ export default function AdminBookingsPage() {
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : filteredBookings.length === 0 ? (
-          <div className="bg-white border border-purple-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
             No bookings found matching your search or filters.
           </div>
         ) : (
@@ -209,11 +209,11 @@ export default function AdminBookingsPage() {
               return (
                 <div
                   key={booking.id}
-                  className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm space-y-3 hover:border-purple-200 transition-all"
+                  className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm space-y-3 hover:border-brand-200 transition-all"
                 >
                   {/* Top: Reference & Status */}
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-xs text-brand-700 bg-purple-50 px-2 py-0.5 rounded-md">
+                    <span className="font-mono font-bold text-xs text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
                       {booking.booking_reference}
                     </span>
                     {statusBadge(booking.status)}
@@ -238,7 +238,7 @@ export default function AdminBookingsPage() {
                       </div>
                     </div>
 
-                    <div className="text-right bg-purple-50/70 p-2 rounded-xl border border-purple-100">
+                    <div className="text-right bg-brand-50/70 p-2 rounded-xl border border-brand-100">
                       <div className="text-xs font-black text-brand-900 flex items-center gap-1 justify-end">
                         <Clock className="w-3.5 h-3.5 text-brand-600" />
                         {formatTime12h(booking.start_time)}
@@ -250,7 +250,7 @@ export default function AdminBookingsPage() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="pt-2 border-t border-purple-50 flex items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-brand-50 flex items-center justify-between gap-2">
                     {/* Direct Call Button */}
                     <a
                       href={`tel:+91${booking.customer?.phone || ''}`}
@@ -264,7 +264,7 @@ export default function AdminBookingsPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedBooking(booking)}
-                      className="py-2 px-3 bg-purple-50 hover:bg-purple-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95"
+                      className="py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Details</span>
@@ -281,7 +281,7 @@ export default function AdminBookingsPage() {
       {selectedBooking && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
           <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated">
-            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+            <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <div>
                 <span className="text-[10px] uppercase font-bold text-gray-400">Booking Details</span>
                 <h3 className="font-mono font-black text-base text-brand-900">
@@ -298,7 +298,7 @@ export default function AdminBookingsPage() {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="bg-purple-50/50 p-3 rounded-2xl border border-purple-100 space-y-2">
+              <div className="bg-brand-50/50 p-3 rounded-2xl border border-brand-100 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">Customer Name</span>
                   <span className="font-bold text-gray-900">{selectedBooking.customer?.full_name}</span>

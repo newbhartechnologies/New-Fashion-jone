@@ -53,7 +53,7 @@ function AdminLoginForm() {
       {/* Brand Header */}
       <div className="text-center mb-8">
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-900 to-brand-600 text-white flex items-center justify-center mx-auto shadow-elevated mb-3">
-          <Sparkles className="w-7 h-7 text-purple-200" />
+          <Sparkles className="w-7 h-7 text-brand-200" />
         </div>
         <h1 className="text-2xl font-black text-brand-900 tracking-tight">New Fashion jone</h1>
         <p className="text-xs font-semibold text-brand-600 uppercase tracking-widest mt-0.5">
@@ -62,7 +62,7 @@ function AdminLoginForm() {
       </div>
 
       {/* Login Card */}
-      <div className="bg-white border border-purple-100 rounded-3xl p-6 shadow-soft space-y-5">
+      <div className="bg-white border border-brand-100 rounded-3xl p-6 shadow-soft space-y-5">
         <div>
           <h2 className="text-base font-bold text-gray-900">Admin Sign In</h2>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -92,7 +92,7 @@ function AdminLoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full pl-10 pr-3 py-2.5 bg-purple-50/40 border border-purple-200/80 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-all"
+                className="w-full pl-10 pr-3 py-2.5 bg-brand-50/40 border border-brand-200/80 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-all"
               />
             </div>
           </div>
@@ -111,7 +111,7 @@ function AdminLoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder=""
-                className="w-full pl-10 pr-3 py-2.5 bg-purple-50/40 border border-purple-200/80 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-all"
+                className="w-full pl-10 pr-3 py-2.5 bg-brand-50/40 border border-brand-200/80 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 transition-all"
               />
             </div>
           </div>

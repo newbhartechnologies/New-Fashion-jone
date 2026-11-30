@@ -50,7 +50,7 @@ export default function AdminBottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white border-t border-purple-100 shadow-[0_-4px_20px_rgba(33,19,61,0.06)] z-40 bottom-nav-safe">
+    <nav className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white border-t border-brand-100 shadow-[0_-4px_20px_rgba(30,49,83,0.06)] z-40 bottom-nav-safe">
       <div className="grid grid-cols-5 py-2 px-1">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -66,7 +66,7 @@ export default function AdminBottomNav() {
             >
               <div
                 className={`w-7 h-7 rounded-xl flex items-center justify-center transition-colors ${
-                  item.isActive ? 'bg-purple-50 text-brand-600' : 'text-gray-500'
+                  item.isActive ? 'bg-peach text-brand-900' : 'text-gray-500'
                 }`}
               >
                 <Icon className="w-5 h-5" />

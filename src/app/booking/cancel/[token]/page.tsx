@@ -118,20 +118,20 @@ export default function CancelBookingPage() {
 
       {/* Appointment Summary */}
       {bookingData && (
-        <div className="mt-6 bg-white border border-purple-100 rounded-2xl p-5 shadow-sm space-y-3.5">
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+        <div className="mt-6 bg-white border border-brand-100 rounded-2xl p-5 shadow-sm space-y-3.5">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500">Booking Reference</span>
             <span className="text-xs font-bold font-mono text-brand-900">
               {bookingData.booking_reference}
             </span>
           </div>
 
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500">Guest</span>
             <span className="text-xs font-bold text-gray-900">{bookingData.customer_name}</span>
           </div>
 
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500 flex items-center gap-1.5">
               <Scissors className="w-3.5 h-3.5 text-brand-500" />
               Service
@@ -140,7 +140,7 @@ export default function CancelBookingPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="bg-purple-50/50 p-2.5 rounded-xl border border-purple-100">
+            <div className="bg-brand-50/50 p-2.5 rounded-xl border border-brand-100">
               <span className="text-[10px] text-gray-500 flex items-center gap-1 mb-0.5">
                 <Calendar className="w-3 h-3 text-brand-600" />
                 Date
@@ -148,7 +148,7 @@ export default function CancelBookingPage() {
               <span className="text-xs font-bold text-gray-900">{bookingData.appointment_date}</span>
             </div>
 
-            <div className="bg-purple-50/50 p-2.5 rounded-xl border border-purple-100">
+            <div className="bg-brand-50/50 p-2.5 rounded-xl border border-brand-100">
               <span className="text-[10px] text-gray-500 flex items-center gap-1 mb-0.5">
                 <Clock className="w-3 h-3 text-brand-600" />
                 Time
@@ -183,7 +183,7 @@ export default function CancelBookingPage() {
 
         <Link
           href="/"
-          className="w-full py-3 bg-purple-50 hover:bg-purple-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+          className="w-full py-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
         >
           <Home className="w-4 h-4" />
           <span>Back to Home</span>

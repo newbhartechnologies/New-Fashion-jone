@@ -85,7 +85,7 @@ export default function AdminMorePage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100">
         <h1 className="text-lg font-black text-brand-900 leading-tight">Admin Settings & Tools</h1>
         <p className="text-xs text-gray-500">Salon Configuration & Shortcuts</p>
       </header>
@@ -99,7 +99,7 @@ export default function AdminMorePage() {
             </div>
             <div>
               <h3 className="font-bold text-sm text-white">New Fashion jone Salon</h3>
-              <p className="text-xs text-purple-200">admin@fashionzone.com</p>
+              <p className="text-xs text-brand-200">admin@fashionzone.com</p>
               <div className="flex items-center gap-1 text-[10px] text-green-300 font-semibold mt-1">
                 <ShieldCheck className="w-3 h-3" />
                 <span>Super Administrator</span>
@@ -115,7 +115,7 @@ export default function AdminMorePage() {
               {group.title}
             </h2>
 
-            <div className="bg-white border border-purple-100 rounded-2xl overflow-hidden shadow-sm divide-y divide-purple-50">
+            <div className="bg-white border border-brand-100 rounded-2xl overflow-hidden shadow-sm divide-y divide-brand-50">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -123,10 +123,10 @@ export default function AdminMorePage() {
                     key={item.label}
                     href={item.href}
                     target={item.external ? '_blank' : undefined}
-                    className="p-3.5 flex items-center justify-between hover:bg-purple-50/50 transition-colors"
+                    className="p-3.5 flex items-center justify-between hover:bg-brand-50/50 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-purple-50 text-brand-600 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>

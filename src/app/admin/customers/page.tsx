@@ -70,14 +70,14 @@ export default function AdminCustomersPage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 sticky top-0 z-30 flex items-center justify-between">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 sticky top-0 z-30 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-black text-brand-900 leading-tight">Customer Directory</h1>
           <p className="text-xs text-gray-500">Guest Profiles & Visit History</p>
         </div>
         <button
           onClick={loadCustomers}
-          className="w-8 h-8 rounded-full bg-purple-50 text-brand-700 flex items-center justify-center hover:bg-purple-100 transition-all"
+          className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 transition-all"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -94,7 +94,7 @@ export default function AdminCustomersPage() {
             placeholder="Search by name or mobile number..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 bg-white border border-purple-200/80 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 shadow-sm"
+            className="w-full pl-9 pr-3 py-2.5 bg-white border border-brand-200/80 rounded-2xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600 shadow-sm"
           />
         </div>
 
@@ -104,7 +104,7 @@ export default function AdminCustomersPage() {
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : customers.length === 0 ? (
-          <div className="bg-white border border-purple-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
+          <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
             No customers found. Customer records are automatically created upon new bookings.
           </div>
         ) : (
@@ -112,11 +112,11 @@ export default function AdminCustomersPage() {
             {customers.map((customer) => (
               <div
                 key={customer.id}
-                className="bg-white border border-purple-100 rounded-2xl p-4 shadow-sm hover:border-purple-200 transition-all space-y-3"
+                className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm hover:border-brand-200 transition-all space-y-3"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-purple-50 text-brand-600 font-bold text-sm flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-brand-50 text-brand-600 font-bold text-sm flex items-center justify-center shrink-0">
                       {customer.full_name.charAt(0).toUpperCase()}
                     </div>
                     <div>
@@ -126,7 +126,7 @@ export default function AdminCustomersPage() {
                   </div>
 
                   <div className="text-right">
-                    <span className="text-xs font-bold text-brand-700 bg-purple-50 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">
                       {customer.total_bookings} {customer.total_bookings === 1 ? 'Visit' : 'Visits'}
                     </span>
                     <p className="text-[10px] text-gray-400 mt-1">
@@ -135,7 +135,7 @@ export default function AdminCustomersPage() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-purple-50 flex items-center gap-2">
+                <div className="pt-2 border-t border-brand-50 flex items-center gap-2">
                   <a
                     href={`tel:+91${customer.phone}`}
                     className="flex-1 py-2 px-3 bg-green-50 hover:bg-green-100 active:scale-95 text-green-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
@@ -147,7 +147,7 @@ export default function AdminCustomersPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenDetails(customer.id)}
-                    className="py-2 px-4 bg-purple-50 hover:bg-purple-100 active:scale-95 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all"
+                    className="py-2 px-4 bg-brand-50 hover:bg-brand-100 active:scale-95 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all"
                   >
                     <span>History</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -163,7 +163,7 @@ export default function AdminCustomersPage() {
       {selectedCustomerId && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
           <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-purple-50">
+            <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">Customer Profile</h3>
               <button
                 type="button"
@@ -181,7 +181,7 @@ export default function AdminCustomersPage() {
             ) : (
               <div className="space-y-4 text-xs">
                 {/* Profile Box */}
-                <div className="bg-purple-50/60 border border-purple-100 rounded-2xl p-4 text-center">
+                <div className="bg-brand-50/60 border border-brand-100 rounded-2xl p-4 text-center">
                   <div className="w-12 h-12 rounded-full bg-brand-600 text-white font-bold text-base flex items-center justify-center mx-auto mb-2">
                     {customerDetails.customer.full_name.charAt(0).toUpperCase()}
                   </div>
@@ -214,7 +214,7 @@ export default function AdminCustomersPage() {
                       {customerDetails.bookings.map((b) => (
                         <div
                           key={b.id}
-                          className="bg-white border border-purple-100 rounded-xl p-3 shadow-sm flex items-center justify-between"
+                          className="bg-white border border-brand-100 rounded-xl p-3 shadow-sm flex items-center justify-between"
                         >
                           <div>
                             <span className="font-bold text-xs text-brand-900 block">

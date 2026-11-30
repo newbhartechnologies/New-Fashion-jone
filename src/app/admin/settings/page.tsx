@@ -71,11 +71,11 @@ export default function AdminSettingsPage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 sticky top-0 z-30 flex items-center justify-between">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 sticky top-0 z-30 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/more"
-            className="w-8 h-8 rounded-xl bg-purple-50 text-brand-700 flex items-center justify-center"
+            className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -101,7 +101,7 @@ export default function AdminSettingsPage() {
         ) : (
           <form
             onSubmit={handleSave}
-            className="bg-white border border-purple-100 rounded-3xl p-5 shadow-sm space-y-4"
+            className="bg-white border border-brand-100 rounded-3xl p-5 shadow-sm space-y-4"
           >
             <div className="space-y-4 text-xs">
               <div>
@@ -121,7 +121,7 @@ export default function AdminSettingsPage() {
                       value={openingTime}
                       onChange={(e) => setOpeningTime(e.target.value)}
                       required
-                      className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900 font-bold"
+                      className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900 font-bold"
                     />
                   </div>
 
@@ -132,13 +132,13 @@ export default function AdminSettingsPage() {
                       value={closingTime}
                       onChange={(e) => setClosingTime(e.target.value)}
                       required
-                      className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900 font-bold"
+                      className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900 font-bold"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-purple-50">
+              <div className="pt-3 border-t border-brand-50">
                 <h3 className="font-bold text-sm text-brand-900 flex items-center gap-1.5 mb-1">
                   <Sliders className="w-4 h-4 text-brand-600" />
                   Slot & Interval Defaults
@@ -153,7 +153,7 @@ export default function AdminSettingsPage() {
                     <select
                       value={interval}
                       onChange={(e) => setInterval(e.target.value)}
-                      className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900"
+                      className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900"
                     >
                       <option value="30">30 minutes</option>
                       <option value="45">45 minutes</option>
@@ -170,13 +170,13 @@ export default function AdminSettingsPage() {
                       value={capacity}
                       onChange={(e) => setCapacity(e.target.value)}
                       required
-                      className="w-full px-3 py-2 bg-purple-50/50 border border-purple-200 rounded-xl text-gray-900 font-bold"
+                      className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900 font-bold"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-100 text-[11px] text-gray-600">
+              <div className="p-3 bg-brand-50/60 rounded-xl border border-brand-100 text-[11px] text-gray-600">
                 <strong>Timezone Notice:</strong> All operating hours are strictly calculated in{' '}
                 <span className="font-mono text-brand-800">Asia/Kolkata (IST)</span>.
               </div>

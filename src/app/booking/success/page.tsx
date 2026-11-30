@@ -42,7 +42,7 @@ function BookingSuccessContent() {
         particleCount: 70,
         spread: 60,
         origin: { y: 0.6 },
-        colors: ['#7029E8', '#A78BFA', '#22C55E', '#F8F7FC'],
+        colors: ['#8DB9F0', '#E9E8F8', '#F5B69E'],
       });
     } catch (e) {
       // Ignore if canvas is unavailable
@@ -153,11 +153,11 @@ function BookingSuccessContent() {
       </div>
 
       {/* Main Ticket / Booking Card */}
-      <div className="mt-6 bg-white border border-purple-100 rounded-3xl shadow-elevated overflow-hidden">
+      <div className="mt-6 bg-white border border-brand-100 rounded-3xl shadow-elevated overflow-hidden">
         {/* Ticket Header */}
         <div className="bg-gradient-to-r from-brand-900 to-brand-700 p-4 text-white flex items-center justify-between">
           <div>
-            <span className="text-[10px] uppercase font-bold text-purple-200 tracking-wider">
+            <span className="text-[10px] uppercase font-bold text-brand-200 tracking-wider">
               Booking Reference
             </span>
             <div className="text-lg font-black tracking-widest text-white mt-0.5 font-mono">
@@ -176,13 +176,13 @@ function BookingSuccessContent() {
         {/* Ticket Body */}
         <div className="p-5 space-y-4">
           {/* Salon Name */}
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500 font-medium">Salon</span>
             <span className="text-xs font-bold text-brand-900">New Fashion jone</span>
           </div>
 
           {/* Customer Name */}
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-brand-500" />
               Customer
@@ -193,7 +193,7 @@ function BookingSuccessContent() {
           </div>
 
           {/* Mobile Number */}
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5 text-brand-500" />
               Mobile Number
@@ -204,7 +204,7 @@ function BookingSuccessContent() {
           </div>
 
           {/* Selected Service */}
-          <div className="flex items-center justify-between pb-3 border-b border-purple-50">
+          <div className="flex items-center justify-between pb-3 border-b border-brand-50">
             <span className="text-xs text-gray-500 font-medium flex items-center gap-1.5">
               <Scissors className="w-3.5 h-3.5 text-brand-500" />
               Service
@@ -221,7 +221,7 @@ function BookingSuccessContent() {
 
           {/* Date & Time */}
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="bg-purple-50/70 p-3 rounded-2xl border border-purple-100">
+            <div className="bg-brand-50/70 p-3 rounded-2xl border border-brand-100">
               <span className="text-[10px] text-gray-500 font-medium flex items-center gap-1 mb-1">
                 <Calendar className="w-3 h-3 text-brand-600" />
                 Date
@@ -231,7 +231,7 @@ function BookingSuccessContent() {
               </span>
             </div>
 
-            <div className="bg-purple-50/70 p-3 rounded-2xl border border-purple-100">
+            <div className="bg-brand-50/70 p-3 rounded-2xl border border-brand-100">
               <span className="text-[10px] text-gray-500 font-medium flex items-center gap-1 mb-1">
                 <Clock className="w-3 h-3 text-brand-600" />
                 Time Slot
@@ -256,7 +256,7 @@ function BookingSuccessContent() {
         <button
           type="button"
           onClick={handleShare}
-          className="w-full py-3 bg-purple-50 hover:bg-purple-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+          className="w-full py-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
         >
           <Share2 className="w-4 h-4" />
           <span>{copied ? 'Copied to Clipboard!' : 'Share / Copy Booking Info'}</span>

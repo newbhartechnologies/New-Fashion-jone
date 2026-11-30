@@ -34,7 +34,7 @@ export default function AdminQRCodePage() {
       width: 600,
       margin: 2,
       color: {
-        dark: '#21133D', // Dark Purple
+        dark: '#1E3153', // Dark blue for scan contrast
         light: '#FFFFFF',
       },
       errorCorrectionLevel: 'H',
@@ -72,11 +72,11 @@ export default function AdminQRCodePage() {
   return (
     <div className="flex flex-col flex-1 pb-10">
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-4 bg-white border-b border-purple-100 sticky top-0 z-30 flex items-center justify-between print:hidden">
+      <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 sticky top-0 z-30 flex items-center justify-between print:hidden">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/more"
-            className="w-8 h-8 rounded-xl bg-purple-50 text-brand-700 flex items-center justify-center"
+            className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -91,7 +91,7 @@ export default function AdminQRCodePage() {
         {/* Printable Counter Stand Card */}
         <div
           id="qr-print-card"
-          className="bg-white border-2 border-purple-200 rounded-3xl p-6 shadow-elevated text-center space-y-4 print:border-none print:shadow-none"
+          className="bg-white border-2 border-brand-200 rounded-3xl p-6 shadow-elevated text-center space-y-4 print:border-none print:shadow-none"
         >
           <div>
             <span className="text-[11px] uppercase tracking-widest font-extrabold text-brand-600 block">
@@ -102,7 +102,7 @@ export default function AdminQRCodePage() {
           </div>
 
           {/* QR Code Canvas / Image */}
-          <div className="relative mx-auto w-56 h-56 p-3 bg-white border border-purple-100 rounded-2xl shadow-soft flex items-center justify-center">
+          <div className="relative mx-auto w-56 h-56 p-3 bg-white border border-brand-100 rounded-2xl shadow-soft flex items-center justify-center">
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
@@ -115,7 +115,7 @@ export default function AdminQRCodePage() {
           </div>
 
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-purple-50 text-brand-700 rounded-full text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-50 text-brand-700 rounded-full text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5 text-brand-600" />
               Scan with Smartphone Camera
             </span>
@@ -124,7 +124,7 @@ export default function AdminQRCodePage() {
             </p>
           </div>
 
-          <div className="pt-2 border-t border-purple-50 text-[11px] text-gray-400 font-mono break-all">
+          <div className="pt-2 border-t border-brand-50 text-[11px] text-gray-400 font-mono break-all">
             {bookingUrl}
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function AdminQRCodePage() {
             <button
               type="button"
               onClick={handlePrint}
-              className="py-3 px-4 bg-purple-50 hover:bg-purple-100 active:scale-95 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all border border-purple-200"
+              className="py-3 px-4 bg-brand-50 hover:bg-brand-100 active:scale-95 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all border border-brand-200"
             >
               <Printer className="w-4 h-4" />
               <span>Print Poster</span>
@@ -154,7 +154,7 @@ export default function AdminQRCodePage() {
           <button
             type="button"
             onClick={handleCopy}
-            className="w-full py-3 px-4 bg-white hover:bg-gray-50 active:scale-95 text-gray-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 border border-purple-100 shadow-sm transition-all"
+            className="w-full py-3 px-4 bg-white hover:bg-gray-50 active:scale-95 text-gray-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 border border-brand-100 shadow-sm transition-all"
           >
             {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Booking URL Copied!' : 'Copy Direct Booking Link'}</span>
