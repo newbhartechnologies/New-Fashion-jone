@@ -12,6 +12,8 @@ export interface Service {
 }
 
 export interface Customer {
+  history_cleared_at?: string | null;
+  is_archived?: boolean;
   id: string;
   full_name: string;
   phone: string;

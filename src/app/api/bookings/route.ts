@@ -114,13 +114,14 @@ export async function POST(req: NextRequest) {
       ? error as Partial<Record<'code' | 'message' | 'details' | 'hint', unknown>>
       : {};
     const message = typeof fields.message === 'string' ? fields.message : 'Unknown booking error';
-    const status = /^(SLOT_FULL|DUPLICATE_BOOKING):/.test(message)
+    const isDuplicate = message.startsWith('DUPLICATE_BOOKING:');
+    const status = isDuplicate || message.startsWith('SLOT_FULL:')
       ? 409
       : /^(SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|BOOKING_DATE_OUT_OF_RANGE):/.test(message)
       ? 400
       : 500;
 
-    const diagnostics = process.env.NODE_ENV === 'development' ? {
+    const diagnostics = process.env.NODE_ENV === 'development' && !isDuplicate ? {
       code: fields.code ?? null,
       message,
       details: fields.details ?? null,
@@ -132,8 +133,11 @@ export async function POST(req: NextRequest) {
       console.error('Booking submission failed', { code: fields.code || 'BOOKING_BACKEND_ERROR' });
     }
 
+    const customerMessage = isDuplicate
+      ? 'This phone number already has a confirmed booking for this time. Choose another time or use the existing booking.'
+      : status === 500 ? 'Failed to complete booking' : message;
     return NextResponse.json(
-      { success: false, error: status === 500 ? 'Failed to complete booking' : message, diagnostics },
+      { success: false, error: customerMessage, diagnostics },
       { status, headers: { 'Cache-Control': 'no-store' } }
     );
   }

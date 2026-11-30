@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Loader2,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import { Customer, Booking } from '@/types';
 import { formatTime12h } from '@/lib/timezone';
@@ -15,6 +16,8 @@ export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isClearingHistory, setIsClearingHistory] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -31,8 +34,8 @@ export default function AdminCustomersPage() {
     const timer = setTimeout(async () => {
       try {
         const query = searchQuery.trim();
-        const url = query ? `/api/customers?query=${encodeURIComponent(query)}` : '/api/customers';
-        const res = await fetch(url, { signal: controller.signal });
+        const params = new URLSearchParams({ query });
+        const res = await fetch(`/api/customers?${params}`, { signal: controller.signal, cache: 'no-store' });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error('Failed to load customers');
         if (controller.signal.aborted) return;
@@ -63,6 +66,42 @@ export default function AdminCustomersPage() {
       console.error('Failed to load customer details', e);
     } finally {
       setIsLoadingDetails(false);
+    }
+  };
+
+  const handleClearHistory = async (customerId: string) => {
+    if (!confirm('Clear past entries from this profile? Confirmed bookings and payment records will be kept.')) return;
+    setIsClearingHistory(true);
+    try {
+      const res = await fetch(`/api/customers/${customerId}`, { method: 'PATCH' });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error('Could not clear customer history');
+      setCustomerDetails((current) => current?.customer.id === customerId
+        ? { customer: data.customer, bookings: data.bookings }
+        : current);
+    } catch {
+      alert('Could not clear customer history. Please try again.');
+    } finally {
+      setIsClearingHistory(false);
+    }
+  };
+
+  const handleDelete = async (customer: Customer) => {
+    if (!confirm(`Permanently delete ${customer.full_name} and all their bookings and payment records? This cannot be undone.`)) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/customers/${customer.id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Could not permanently delete customer');
+      }
+      setCustomers((current) => current.filter((item) => item.id !== customer.id));
+      setRefreshCount((count) => count + 1);
+    } catch (error) {
+      console.error('Failed to permanently delete customer', error);
+      alert('Could not permanently delete the customer. Please try again.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -112,7 +151,7 @@ export default function AdminCustomersPage() {
           <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
             {searchQuery.trim()
               ? 'No customers match your search.'
-              : 'No customers found. Customer records are automatically created upon new bookings.'}
+              : 'Customers appear here after they make a booking.'}
           </div>
         ) : (
           <div className="space-y-3">
@@ -142,7 +181,7 @@ export default function AdminCustomersPage() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-brand-50 flex items-center gap-2">
+                <div className="pt-2 border-t border-brand-50 flex flex-wrap items-center gap-2">
                   <a
                     href={`tel:+91${customer.phone}`}
                     className="flex-1 py-2 px-3 bg-green-50 hover:bg-green-100 active:scale-95 text-green-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
@@ -158,6 +197,16 @@ export default function AdminCustomersPage() {
                   >
                     <span>History</span>
                     <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => handleDelete(customer)}
+                    aria-label={`Permanently delete ${customer.full_name}`}
+                    className="flex items-center justify-center gap-1 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
                   </button>
                 </div>
               </div>
@@ -214,9 +263,19 @@ export default function AdminCustomersPage() {
 
                 {/* Visit History */}
                 <div className="space-y-2">
-                  <h4 className="font-bold text-xs text-gray-700">
-                    Booking History ({customerDetails.bookings.length})
-                  </h4>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-xs text-gray-700">
+                      Booking History ({customerDetails.bookings.length})
+                    </h4>
+                    <button
+                      type="button"
+                      disabled={isClearingHistory || !customerDetails.bookings.some((booking) => booking.status !== 'confirmed')}
+                      onClick={() => handleClearHistory(customerDetails.customer.id)}
+                      className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                    >
+                      {isClearingHistory ? 'Clearing…' : 'Clear History'}
+                    </button>
+                  </div>
 
                   {customerDetails.bookings.length === 0 ? (
                     <p className="text-gray-500 py-2">No past records found.</p>

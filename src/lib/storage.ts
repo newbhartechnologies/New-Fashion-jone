@@ -990,7 +990,7 @@ export async function cancelBookingWithToken(token: string): Promise<boolean> {
     const booking = await getBookingByCancelToken(token);
     if (!booking) return false;
     if (booking.status === 'cancelled') return true;
-    const updated = await client.from('bookings').update({ status: 'cancelled' })
+    const updated = await client.from('bookings').update({ status: 'cancelled', updated_at: new Date().toISOString() })
       .eq('id', booking.id).eq('status', 'confirmed').select('id').maybeSingle().throwOnError();
     return Boolean(updated.data);
   }
@@ -1048,7 +1048,7 @@ export async function updateBookingStatus(
       return withSelectedServices((await client.from('bookings').select(bookingSelect)
         .eq('id', bookingId).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
     }
-    const query = client.from('bookings').update({ status }).eq('id', bookingId);
+    const query = client.from('bookings').update({ status, updated_at: new Date().toISOString() }).eq('id', bookingId);
     return withSelectedServices((await query.select(bookingSelect).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
   }
   const release = await acquireLock();
@@ -1085,7 +1085,7 @@ export async function updateBookingStatus(
 export async function getCustomers(searchQuery?: string): Promise<Customer[]> {
   const client = getDatabase();
   if (client) {
-    const { data } = await client.from('customers').select('*, bookings(appointment_date)').throwOnError();
+    const { data } = await client.from('customers').select('*, bookings!inner(appointment_date)').throwOnError();
     const query = searchQuery?.toLowerCase();
     return (data ?? [])
       .filter((customer) => !query || customer.full_name.toLowerCase().includes(query) || customer.phone.includes(query))
@@ -1107,7 +1107,7 @@ export async function getCustomers(searchQuery?: string): Promise<Customer[]> {
       total_bookings: customerBookings.length,
       last_visit: sorted[0]?.appointment_date,
     };
-  });
+  }).filter((customer) => customer.total_bookings > 0);
 
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
@@ -1119,6 +1119,51 @@ export async function getCustomers(searchQuery?: string): Promise<Customer[]> {
   return customers.sort((a, b) => (b.total_bookings || 0) - (a.total_bookings || 0));
 }
 
+export async function deleteCustomerPermanently(customerId: string): Promise<boolean> {
+  const client = getDatabase();
+  if (client) {
+    const { data } = await client.rpc('delete_customer_permanently', { p_customer_id: customerId }).throwOnError();
+    return data === true;
+  }
+  const release = await acquireLock();
+  try {
+    const db = readLocalDB();
+    if (!db.customers.some((customer) => customer.id === customerId)) return false;
+    db.bookings = db.bookings.filter((booking) => booking.customer_id !== customerId);
+    db.customers = db.customers.filter((customer) => customer.id !== customerId);
+    writeLocalDB(db);
+    return true;
+  } finally {
+    release();
+  }
+}
+
+export async function clearCustomerHistory(customerId: string): Promise<boolean> {
+  const client = getDatabase();
+  if (client) {
+    const { data } = await client.from('customers')
+      .update({ history_cleared_at: new Date().toISOString() })
+      .eq('id', customerId).select('id').maybeSingle().throwOnError();
+    return Boolean(data);
+  }
+  const release = await acquireLock();
+  try {
+    const db = readLocalDB();
+    const customer = db.customers.find((item) => item.id === customerId);
+    if (!customer) return false;
+    customer.history_cleared_at = new Date().toISOString();
+    writeLocalDB(db);
+    return true;
+  } finally {
+    release();
+  }
+}
+
+function isVisibleInCustomerHistory(booking: Booking, customer: Customer): boolean {
+  if (booking.status === 'confirmed' || !customer.history_cleared_at) return true;
+  return Date.parse(booking.updated_at ?? booking.created_at ?? '') > Date.parse(customer.history_cleared_at);
+}
+
 export async function getCustomerDetails(customerId: string): Promise<{
   customer: Customer;
   bookings: Booking[];
@@ -1128,14 +1173,19 @@ export async function getCustomerDetails(customerId: string): Promise<{
     const { data: customer } = await client.from('customers').select('*').eq('id', customerId).maybeSingle().throwOnError();
     if (!customer) return null;
     const { data: bookings } = await client.from('bookings').select(bookingSelect).eq('customer_id', customerId).order('appointment_date', { ascending: false }).throwOnError();
-    return { customer, bookings: (bookings as unknown as Booking[]).map((booking) => withSelectedServices(booking)) };
+    return {
+      customer,
+      bookings: (bookings as unknown as Booking[])
+        .filter((booking) => isVisibleInCustomerHistory(booking, customer))
+        .map((booking) => withSelectedServices(booking)),
+    };
   }
   const db = readLocalDB();
   const customer = db.customers.find((c) => c.id === customerId);
   if (!customer) return null;
 
   const bookings = db.bookings
-    .filter((b) => b.customer_id === customerId)
+    .filter((b) => b.customer_id === customerId && isVisibleInCustomerHistory(b, customer))
     .map((b) => withSelectedServices({
       ...b,
       service: db.services.find((s) => s.id === b.service_id),
