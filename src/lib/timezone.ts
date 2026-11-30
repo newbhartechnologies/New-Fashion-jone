@@ -5,15 +5,6 @@
 export const IST_TIMEZONE = 'Asia/Kolkata';
 
 /**
- * Returns current Date in Asia/Kolkata timezone
- */
-export function getNowInIST(): Date {
-  const now = new Date();
-  const istString = now.toLocaleString('en-US', { timeZone: IST_TIMEZONE });
-  return new Date(istString);
-}
-
-/**
  * Formats a Date object to YYYY-MM-DD in Asia/Kolkata
  */
 export function formatDateISO(date: Date): string {
@@ -43,14 +34,11 @@ export interface DayOption {
 /**
  * Returns the exact two permitted booking days: Today and Tomorrow in Asia/Kolkata
  */
-export function getTwoAllowedDays(): { today: DayOption; tomorrow: DayOption } {
-  const nowIST = getNowInIST();
+export function getTwoAllowedDays(now = new Date()): { today: DayOption; tomorrow: DayOption } {
+  const todayISO = formatDateISO(now);
 
-  const todayISO = formatDateISO(nowIST);
-
-  // Tomorrow
-  const tomorrowDate = new Date(nowIST);
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowDate = new Date(`${todayISO}T00:00:00+05:30`);
+  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
   const tomorrowISO = formatDateISO(tomorrowDate);
 
   const formatDay = (date: Date) =>
@@ -66,10 +54,10 @@ export function getTwoAllowedDays(): { today: DayOption; tomorrow: DayOption } {
     today: {
       type: 'today',
       dateISO: todayISO,
-      dayName: formatDay(nowIST),
-      dateFormatted: formatDateMonth(nowIST),
-      shortFormatted: formatShort(nowIST),
-      fullLabel: `Today, ${formatShort(nowIST)}`,
+      dayName: formatDay(now),
+      dateFormatted: formatDateMonth(now),
+      shortFormatted: formatShort(now),
+      fullLabel: `Today, ${formatShort(now)}`,
     },
     tomorrow: {
       type: 'tomorrow',
@@ -95,22 +83,8 @@ export function isValidBookingDate(dateISO: string): boolean {
  * @param dateISO YYYY-MM-DD
  * @param timeStr HH:mm or HH:mm:ss
  */
-export function isTimeSlotExpired(dateISO: string, timeStr: string): boolean {
-  const { today } = getTwoAllowedDays();
-  if (dateISO !== today.dateISO) {
-    // Tomorrow slots are not expired
-    return false;
-  }
-
-  const nowIST = getNowInIST();
-  const currentHours = nowIST.getHours();
-  const currentMinutes = nowIST.getMinutes();
-
-  const [hours, minutes] = timeStr.split(':').map(Number);
-
-  if (hours < currentHours) return true;
-  if (hours === currentHours && minutes <= currentMinutes) return true;
-  return false;
+export function isTimeSlotExpired(dateISO: string, timeStr: string, now = new Date()): boolean {
+  return Date.parse(`${dateISO}T${timeStr.slice(0, 5)}:00+05:30`) <= now.getTime();
 }
 
 /**
@@ -133,7 +107,7 @@ export function formatTime12h(timeStr: string): string {
  */
 export function isValidIndianPhone(phone: string): boolean {
   // Strip spaces, dashes, +91 prefix
-  const cleaned = phone.replace(/\D/g, '').replace(/^91/, '');
+  const cleaned = cleanPhoneNumber(phone);
   return /^[6-9]\d{9}$/.test(cleaned);
 }
 

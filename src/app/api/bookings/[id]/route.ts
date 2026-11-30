@@ -1,11 +1,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  getBookingByReference,
+  getBookingByCancelToken,
   updateBookingStatus,
   getBookings,
 } from '@/lib/storage';
 import { BookingStatus } from '@/types';
+import { ADMIN_COOKIE, getAdminUser } from '@/lib/admin-session';
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -18,9 +19,11 @@ export async function GET(
   try {
     const { id } = await params;
 
-    let booking = await getBookingByReference(id);
+    const token = req.headers.get('x-booking-token');
+    let booking = token ? await getBookingByCancelToken(token) : null;
+    if (booking?.booking_reference !== id) booking = null;
 
-    if (!booking) {
+    if (!booking && await getAdminUser(req.cookies.get(ADMIN_COOKIE)?.value)) {
       const all = await getBookings();
       booking = all.find((b) => b.id === id) || null;
     }
@@ -32,7 +35,10 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ success: true, booking });
+    const { cancellation_token_hash, ...details } = booking;
+    return NextResponse.json({ success: true, booking: details }, {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to fetch booking' },

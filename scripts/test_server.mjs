@@ -1,124 +1,64 @@
-import { spawn } from 'child_process';
-import http from 'http';
+import assert from 'node:assert/strict';
 
-async function checkReady(port, maxAttempts = 15) {
-  for (let i = 0; i < maxAttempts; i++) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/api/services`);
-      if (res.ok) return true;
-    } catch (e) {
-      // wait 500ms
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('Server did not start in time');
-}
-
-async function runLiveTests() {
-  console.log('Starting Next.js production server on port 3001...');
-  const nextProcess = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3001'], {
-    stdio: 'inherit',
-    env: { ...process.env, PORT: '3001' },
-  });
-
-  try {
-    await checkReady(3001);
-    console.log('Next.js server is LIVE on http://127.0.0.1:3001\n');
-
-    // 1. Fetch Services
-    const sRes = await fetch('http://127.0.0.1:3001/api/services');
-    const sData = await sRes.json();
-    console.log(`[API /api/services] Status=${sRes.status}, Services=${sData.services?.length}`);
-
-    // 2. Fetch Slots
-    const slotRes = await fetch('http://127.0.0.1:3001/api/slots');
-    const slotData = await slotRes.json();
-    console.log(`[API /api/slots] Status=${slotRes.status}, Today=${slotData.allowedDays?.today?.dateISO}, Slots=${slotData.slots?.length}`);
-
-    const tomorrowDate = slotData.allowedDays?.tomorrow?.dateISO;
-    const testSlot = slotData.slots[1] || slotData.slots[0];
-
-    // 3. Customer Booking
-    console.log(`\nAttempting Booking for Tomorrow (${tomorrowDate}) at ${testSlot.start_time}...`);
-    const bookRes = await fetch('http://127.0.0.1:3001/api/bookings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        full_name: 'Rohit Roy',
-        phone: '9831098765',
-        service_id: sData.services[0].id,
-        appointment_date: tomorrowDate,
-        start_time: testSlot.start_time,
-        notes: 'First time visit',
-      }),
-    });
-    const bookData = await bookRes.json();
-    console.log(`[API /api/bookings] Status=${bookRes.status}, Ref=${bookData.booking?.booking_reference}, Status=${bookData.booking?.status}`);
-
-    // 4. Overbooking Prevention Test (Duplicate booking on capacity 1 slot)
-    console.log(`Attempting Concurrent / Duplicate Booking on Same Slot (Capacity 1)...`);
-    const duplicateRes = await fetch('http://127.0.0.1:3001/api/bookings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        full_name: 'Pooja Verma',
-        phone: '9831011111',
-        service_id: sData.services[0].id,
-        appointment_date: tomorrowDate,
-        start_time: testSlot.start_time,
-      }),
-    });
-    const duplicateData = await duplicateRes.json();
-    console.log(`[API /api/bookings duplicate] Status=${duplicateRes.status}, Error=${duplicateData.error}`);
-    if (duplicateRes.status === 409 || duplicateData.error?.includes('SLOT_FULL')) {
-      console.log('✅ Overbooking Prevention Verified: Rejected with SLOT_FULL');
-    } else {
-      console.error('❌ Failed: duplicate booking was not rejected');
-    }
-
-    // 5. Customer Cancellation Test
-    console.log(`\nTesting Secure Customer Cancellation with Token...`);
-    const cancelRes = await fetch('http://127.0.0.1:3001/api/bookings/cancel', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: bookData.cancellationToken }),
-    });
-    const cancelData = await cancelRes.json();
-    console.log(`[API /api/bookings/cancel] Status=${cancelRes.status}, Message=${cancelData.message}`);
-
-    // 6. Admin Login Test
-    console.log(`\nTesting Admin Login Authentication...`);
-    const loginRes = await fetch('http://127.0.0.1:3001/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: 'admin@fashionzone.com',
-        password: 'adminpassword123',
-      }),
-    });
-    const loginData = await loginRes.json();
-    console.log(`[API /api/auth/login] Status=${loginRes.status}, Admin=${loginData.admin?.email}`);
-
-    // 7. Admin Analytics Test
-    const aRes = await fetch('http://127.0.0.1:3001/api/analytics');
-    const aData = await aRes.json();
-    console.log(`[API /api/analytics] Status=${aRes.status}, TotalBookings=${aData.analytics?.totalBookings}, Cancelled=${aData.analytics?.cancelledCount}`);
-
-    console.log('\n====================================================');
-    console.log(' ALL LIVE END-TO-END SERVER TESTS PASSED SUCCESSFULLY! ');
-    console.log('====================================================\n');
-  } finally {
-    try {
-      if (process.platform === 'win32' && nextProcess.pid) {
-        spawn('taskkill', ['/pid', nextProcess.pid.toString(), '/f', '/t']);
-      } else {
-        nextProcess.kill('SIGINT');
-      }
-    } catch (e) {}
-  }
-}
-
-runLiveTests().catch((e) => {
-  console.error('Test error:', e);
-  process.exit(1);
+const origin = process.env.SALON_TEST_URL || 'http://127.0.0.1:8787';
+const request = (path, options) => fetch(new URL(path, origin), { redirect: 'manual', ...options });
+const post = (path, body, headers) => request(path, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: JSON.stringify(body),
 });
+
+const homepage = await request('/');
+assert.equal(homepage.status, 200);
+assert.match(await homepage.text(), /salon/i);
+for (const path of ['/api/customers', '/api/bookings', '/api/analytics', '/api/services?all=true', '/api/settings']) {
+  assert.equal((await request(path, { headers: { Cookie: 'fz_admin_session=invalid' } })).status, 401, path);
+}
+assert.equal((await request('/admin')).status, 307);
+assert.equal((await post('/api/bookings/cancel', { bookingId: 'test' })).status, 401);
+assert.equal((await request('/api/bookings/test')).status, 404);
+console.log('Homepage and anonymous-access checks passed');
+
+if (process.env.SALON_TEST_STAGING_WRITES === 'true') {
+  const { SALON_TEST_ADMIN_EMAIL: email, SALON_TEST_ADMIN_PASSWORD: password, SALON_TEST_PHONE: phone } = process.env;
+  assert.ok(email && password && phone, 'Set staging admin credentials and a test phone number');
+  const login = await post('/api/auth/login', { email, password });
+  assert.equal(login.status, 200);
+  const headers = { Cookie: login.headers.get('set-cookie').split(';')[0] };
+  for (const path of ['/api/auth/me', '/api/analytics', '/api/bookings', '/api/customers', '/api/services?all=true',
+    '/api/breaks', '/api/settings']) {
+    assert.equal((await request(path, { headers })).status, 200, path);
+  }
+  const servicesResponse = await request('/api/services');
+  assert.equal(servicesResponse.status, 200);
+  const { services } = await servicesResponse.json();
+  assert.ok(services?.length, 'Staging needs at least one active service');
+
+  const datesResponse = await request('/api/slots');
+  assert.equal(datesResponse.status, 200);
+  const { allowedDays } = await datesResponse.json();
+  const date = allowedDays.tomorrow.dateISO;
+  const slotsResponse = await request('/api/slots?date=' + date);
+  assert.equal(slotsResponse.status, 200);
+  const { slots } = await slotsResponse.json();
+  const slot = slots.find((item) => item.capacity === 1 && !item.booked_count && !item.is_blocked && !item.is_break);
+  assert.ok(slot, 'Staging needs an available slot with capacity one tomorrow');
+  const body = { full_name: 'Staging Smoke Test', phone, service_id: services[0].id, appointment_date: date, start_time: slot.start_time };
+  const results = await Promise.all([post('/api/bookings', body), post('/api/bookings', body)]);
+  const tokens = [];
+  try {
+    for (const result of results) {
+      if (result.status !== 201) continue;
+      const { booking, cancellationToken } = await result.json();
+      tokens.push(cancellationToken);
+      const path = '/api/bookings/' + encodeURIComponent(booking.booking_reference);
+      assert.equal((await request(path)).status, 404);
+      assert.equal((await request(path, { headers: { 'x-booking-token': cancellationToken } })).status, 200);
+    }
+    assert.deepEqual(results.map(({ status }) => status).sort(), [201, 409]);
+  } finally {
+    for (const token of tokens) assert.equal((await post('/api/bookings/cancel', { token })).status, 200);
+  }
+  assert.equal((await post('/api/auth/logout', {}, headers)).status, 200);
+  console.log('Staging admin, booking, capacity and cancellation checks passed');
+}

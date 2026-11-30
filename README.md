@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # New Fashion jone – Salon Booking Automation System
 
 A production-ready, mobile-first salon appointment booking automation system designed for **New Fashion jone**.
@@ -41,7 +40,7 @@ The salon owner/admin operates the entire salon from a dedicated mobile dashboar
 - **Frontend**: Next.js 14+ (App Router), React 18, Tailwind CSS, Lucide React Icons, Canvas Confetti
 - **Backend**: Next.js Server Actions & API Routes, Supabase PostgreSQL, Row Level Security (RLS)
 - **Database & Concurrency**: Supabase PostgreSQL with atomic transaction function `book_appointment_atomic` preventing overbooking and race conditions
-- **Authentication**: Supabase Auth with server-side session cookies and local fallback
+- **Authentication**: Supabase Auth with validated server-side session cookies and an admin email allowlist
 - **Timezone**: Strict `Asia/Kolkata` (IST) calculation
 
 ---
@@ -50,7 +49,7 @@ The salon owner/admin operates the entire salon from a dedicated mobile dashboar
 
 ### 1. Install Dependencies
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Environment Configuration
@@ -65,22 +64,30 @@ npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) on your mobile browser or device simulator.
 
-### 4. Admin Credentials (Default)
-- **Admin Login Route**: `/admin/login`
-- **Email**: `admin@fashionzone.com`
-- **Password**: `adminpassword123`
+### 4. Admin sign-in
+
+Create or confirm the salon administrator in Supabase Authentication. Set `ADMIN_EMAIL` to that account's email. Sign in at `/admin/login` using the Supabase account password.
 
 ---
 
 ## 🗄️ Supabase PostgreSQL Setup
 
-The complete migration file is located in `supabase/migrations/20261129000000_init_salon_schema.sql`.
+Apply the SQL files in `supabase/migrations` in filename order on a fresh project. For an existing project, inspect its migration history and apply only pending migrations. Test the upgrade against a staging copy and take a backup before the production upgrade. The Worker uses Supabase's HTTPS Data API for persistence.
 
-To apply in Supabase:
-1. Open your **Supabase Dashboard** -> **SQL Editor**.
-2. Paste the contents of `supabase/migrations/20261129000000_init_salon_schema.sql`.
-3. Click **Run**.
-4. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_EMAIL`. The service role key stays on the server. To use the optional filesystem backend for development, omit the service role key and set `SALON_LOCAL_DATA_FILE` to a disposable JSON file outside tracked paths. If the historic JSON contains records absent from Supabase, reconcile and import them in staging with UUID and relationship mapping before switching traffic.
+
+## Cloudflare Workers deployment
+
+Use the existing `new-fashion-jone` Worker. In **Settings → Builds**, set the repository root to `/`, select the Git branch carrying the changes, and set the build command to `npx opennextjs-cloudflare build` and deploy command to `npx opennextjs-cloudflare deploy`. Set the public Supabase URL and publishable key in **Build variables and secrets**. Set `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAIL` as runtime secrets in **Variables and Secrets**. If using `NEXT_PUBLIC_APP_URL` for the QR fallback, set it to the public HTTPS origin at build time.
+
+For a manual deployment from the repository root, apply the database migrations first, configure the variables, authenticate Wrangler to the account that owns the existing Worker, then run:
+
+```bash
+npm ci
+npx opennextjs-cloudflare build
+npx wrangler deploy --dry-run
+npx opennextjs-cloudflare deploy
+```
 
 ---
 
@@ -91,10 +98,10 @@ Run native logic and concurrency verification:
 node scripts/test_system.mjs
 ```
 
-Run live end-to-end server integration tests:
+Start the local Workers preview, then run the read-only HTTP smoke test from a second terminal:
 ```bash
+npm run preview
 node scripts/test_server.mjs
 ```
-=======
-# New-Fashion-jone
->>>>>>> eb235ca72015da3daa882e6fb9f7213d388a9c7f
+
+Set `SALON_TEST_URL` to target another preview. For booking and admin tests against a disposable staging database, set `SALON_TEST_STAGING_WRITES=true` along with `SALON_TEST_ADMIN_EMAIL`, `SALON_TEST_ADMIN_PASSWORD`, and `SALON_TEST_PHONE`. The test creates and cancels a staging booking and retains the cancelled record.

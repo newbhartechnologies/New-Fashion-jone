@@ -23,8 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env*.local
 .env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -37,3 +38,4 @@ next-env.d.ts
 .wrangler
 .dev.vars*
 !.dev.vars.example
+/supabase/.temp/

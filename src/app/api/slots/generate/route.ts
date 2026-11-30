@@ -7,9 +7,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { date, openingTime, closingTime, intervalMinutes, capacity } = body;
 
-    if (!date || !openingTime || !closingTime || !intervalMinutes) {
+    const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/;
+    const interval = Number(intervalMinutes);
+    const slotCapacity = Number(capacity ?? 1);
+    if (!date || !time.test(openingTime) || !time.test(closingTime) ||
+      !Number.isInteger(interval) || interval < 1 || interval > 1440 ||
+      !Number.isInteger(slotCapacity) || slotCapacity < 1 || slotCapacity > 2147483647 ||
+      Date.parse(`2000-01-01T${closingTime.slice(0, 5)}:00Z`) -
+        Date.parse(`2000-01-01T${openingTime.slice(0, 5)}:00Z`) < interval * 60000) {
       return NextResponse.json(
-        { success: false, error: 'Date, openingTime, closingTime, and intervalMinutes are required' },
+        { success: false, error: 'Choose valid opening hours, a slot interval that fits, and a positive capacity.' },
         { status: 400 }
       );
     }
@@ -25,8 +32,8 @@ export async function POST(req: NextRequest) {
       date,
       openingTime,
       closingTime,
-      Number(intervalMinutes),
-      Number(capacity) || 1
+      interval,
+      slotCapacity
     );
 
     return NextResponse.json({ success: true, count: slots.length, slots });

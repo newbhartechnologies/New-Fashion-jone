@@ -6,7 +6,7 @@ import { getTwoAllowedDays } from '@/lib/timezone';
 export const revalidate = 0; // Dynamic rendering
 
 export default async function HomePage() {
-  const services = await getServices();
+  const services = await getServices().catch(() => null);
   const { today, tomorrow } = getTwoAllowedDays();
 
   return (
@@ -78,7 +78,8 @@ export default async function HomePage() {
         </div>
 
         <div className="space-y-3">
-          {services.map((service) => (
+          {services === null && <p className="text-sm text-gray-500">Services are temporarily unavailable.</p>}
+          {services?.map((service) => (
             <div
               key={service.id}
               className="bg-white border border-purple-100 rounded-xl p-4 shadow-sm flex items-center justify-between hover:border-brand-300 transition-colors"

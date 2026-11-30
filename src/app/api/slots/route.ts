@@ -6,7 +6,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const { today, tomorrow } = getTwoAllowedDays();
-    let date = searchParams.get('date') || today.dateISO;
+    const date = searchParams.get('date') || today.dateISO;
 
     if (!isValidBookingDate(date)) {
       return NextResponse.json(
@@ -18,10 +18,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const [slots, summary] = await Promise.all([
-      getSlotsForDate(date),
-      getSlotSummary(date),
-    ]);
+    const slots = await getSlotsForDate(date);
+    const summary = getSlotSummary(slots);
 
     return NextResponse.json({
       success: true,
