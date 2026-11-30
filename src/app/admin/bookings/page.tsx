@@ -141,13 +141,13 @@ export default function AdminBookingsPage() {
     }
 
     return true;
-  });
+  }).sort((a, b) => Number(b.status === 'confirmed') - Number(a.status === 'confirmed'));
 
   const statusBadge = (status: BookingStatus) => {
     const config = {
       confirmed: 'bg-green-50 text-green-700 border-green-200',
       completed: 'bg-blue-50 text-blue-700 border-blue-200',
-      cancelled: 'bg-red-50 text-red-700 border-red-200',
+      cancelled: 'bg-emerald-50 text-emerald-800 border-emerald-300',
       no_show: 'bg-gray-100 text-gray-700 border-gray-300',
     };
     return (

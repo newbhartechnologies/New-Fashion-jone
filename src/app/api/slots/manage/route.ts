@@ -22,6 +22,12 @@ async function changeSlot(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Slot change failed', error);
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'PGRST202') {
+      return NextResponse.json({
+        success: false,
+        error: 'Slot editing is unavailable. Apply the manage_salon_slots migration in Supabase, then try again.',
+      }, { status: 503 });
+    }
     return NextResponse.json({ success: false, error: 'Failed to save slot changes.' }, { status: 500 });
   }
 }

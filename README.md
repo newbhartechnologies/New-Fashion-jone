@@ -74,6 +74,8 @@ Create or confirm the salon administrator in Supabase Authentication. Set `ADMIN
 
 Apply the SQL files in `supabase/migrations` in filename order on a fresh project. For an existing project, inspect its migration history and apply only pending migrations. Test the upgrade against a staging copy and take a backup before the production upgrade. The Worker uses Supabase's HTTPS Data API for persistence.
 
+If saving or deleting a slot reports that slot editing is unavailable, apply the pending [`20261130223000_manage_salon_slots.sql`](supabase/migrations/20261130223000_manage_salon_slots.sql) migration. It installs the database function used to save slot changes and check existing bookings.
+
 The booking form sends `p_service_ids` to `public.book_appointment_atomic`. If Supabase returns `PGRST202` and suggests `p_service_id`, or reports that `bookings.selected_services` is missing, apply [`20261130222200_multi_service_bookings.sql`](supabase/migrations/20261130222200_multi_service_bookings.sql) after the two earlier migrations. It adds the column and the matching RPC signature in one transaction. The RPC reserves capacity, writes the appointment, and links the slot together. Guest submissions go through the server API, and Supabase grants RPC execution only to the server role. Slot availability comes from confirmed bookings, so cancellation releases capacity.
 
 During `npm run dev`, the Booking Notice, API response, and server console show the database error's `code`, `message`, `details`, and `hint`. Production responses use a generic message for unexpected failures and the server logs the error code.

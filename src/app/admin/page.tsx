@@ -121,12 +121,13 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const displayedList =
+  const displayedList = [...(
     activeTab === 'today'
       ? todayBookings
       : activeTab === 'tomorrow'
       ? tomorrowBookings
-      : [...todayBookings, ...tomorrowBookings];
+      : [...todayBookings, ...tomorrowBookings]
+  )].sort((a, b) => Number(b.status === 'confirmed') - Number(a.status === 'confirmed'));
 
   return (
     <div className="flex flex-col flex-1 pb-6">
@@ -323,7 +324,7 @@ export default function AdminDashboardPage() {
                 const statusColors = {
                   confirmed: 'bg-green-50 text-green-700 border-green-200',
                   completed: 'bg-blue-50 text-blue-700 border-blue-200',
-                  cancelled: 'bg-red-50 text-red-700 border-red-200',
+                  cancelled: 'bg-emerald-50 text-emerald-800 border-emerald-300',
                   no_show: 'bg-gray-100 text-gray-600 border-gray-200',
                 };
 

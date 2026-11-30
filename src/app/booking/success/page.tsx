@@ -165,9 +165,7 @@ function BookingSuccessContent() {
             </div>
           </div>
           <span
-            className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-              isCancelled ? 'bg-red-500/20 text-red-200 border border-red-400/40' : 'bg-green-500/20 text-green-300 border border-green-400/40'
-            }`}
+            className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-green-500/20 text-green-300 border border-green-400/40"
           >
             {isCancelled ? 'Cancelled' : 'Confirmed'}
           </span>
@@ -276,9 +274,9 @@ function BookingSuccessContent() {
           <button
             type="button"
             onClick={() => setShowCancelModal(true)}
-            className="w-full py-2.5 text-gray-500 hover:text-red-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full py-3.5 bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all"
           >
-            <XCircle className="w-4 h-4 text-gray-400" />
+            <XCircle className="w-4 h-4" />
             <span>Cancel Your Booking</span>
           </button>
         )}
