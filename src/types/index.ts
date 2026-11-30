@@ -50,6 +50,9 @@ export interface Booking {
   created_at?: string;
   updated_at?: string;
   selected_services?: Service[] | null;
+  paid_at?: string | null;
+  paid_amount?: number | null;
+  deleted_at?: string | null;
   // Joined relation fields
   customer?: Customer;
   service?: Service;

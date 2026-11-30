@@ -2,14 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import {
-  Users,
   Search,
   Phone,
-  Calendar,
-  Clock,
-  Scissors,
   ChevronRight,
-  UserCheck,
   Loader2,
   RefreshCw,
 } from 'lucide-react';
@@ -20,6 +15,8 @@ export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [customerDetails, setCustomerDetails] = useState<{
     customer: Customer;
@@ -27,28 +24,30 @@ export default function AdminCustomersPage() {
   } | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
-  const loadCustomers = async () => {
-    try {
-      setIsLoading(true);
-      const url = searchQuery ? `/api/customers?query=${encodeURIComponent(searchQuery)}` : '/api/customers';
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.success) {
-        setCustomers(data.customers || []);
-      }
-    } catch (e) {
-      console.error('Failed to load customers', e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadCustomers();
+    const controller = new AbortController();
+    setIsLoading(true);
+    setLoadError(false);
+    const timer = setTimeout(async () => {
+      try {
+        const query = searchQuery.trim();
+        const url = query ? `/api/customers?query=${encodeURIComponent(query)}` : '/api/customers';
+        const res = await fetch(url, { signal: controller.signal });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error('Failed to load customers');
+        if (controller.signal.aborted) return;
+        setCustomers(data.customers || []);
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
     }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, refreshCount]);
 
   const handleOpenDetails = async (customerId: string) => {
     setSelectedCustomerId(customerId);
@@ -76,7 +75,9 @@ export default function AdminCustomersPage() {
           <p className="text-xs text-gray-500">Guest Profiles & Visit History</p>
         </div>
         <button
-          onClick={loadCustomers}
+          type="button"
+          aria-label="Refresh customers"
+          onClick={() => setRefreshCount((count) => count + 1)}
           className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 transition-all"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -103,9 +104,15 @@ export default function AdminCustomersPage() {
           <div className="py-16 flex items-center justify-center text-brand-600">
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
+        ) : loadError ? (
+          <div role="alert" className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
+            Could not load customers. Use Refresh customers to try again.
+          </div>
         ) : customers.length === 0 ? (
           <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
-            No customers found. Customer records are automatically created upon new bookings.
+            {searchQuery.trim()
+              ? 'No customers match your search.'
+              : 'No customers found. Customer records are automatically created upon new bookings.'}
           </div>
         ) : (
           <div className="space-y-3">
@@ -174,10 +181,14 @@ export default function AdminCustomersPage() {
               </button>
             </div>
 
-            {isLoadingDetails || !customerDetails ? (
+            {isLoadingDetails ? (
               <div className="py-12 flex items-center justify-center text-brand-600">
                 <Loader2 className="w-6 h-6 animate-spin" />
               </div>
+            ) : !customerDetails ? (
+              <p role="alert" className="py-8 text-center text-xs text-gray-500">
+                Could not load booking history. Close this profile and try again.
+              </p>
             ) : (
               <div className="space-y-4 text-xs">
                 {/* Profile Box */}

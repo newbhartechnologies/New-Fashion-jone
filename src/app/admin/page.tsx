@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
@@ -16,9 +16,12 @@ import {
   AlertCircle,
   Loader2,
   CalendarCheck,
+  IndianRupee,
 } from 'lucide-react';
 import { Booking } from '@/types';
-import { formatTime12h } from '@/lib/timezone';
+import { formatDateISO, formatTime12h, getTwoAllowedDays } from '@/lib/timezone';
+
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 
 export default function AdminDashboardPage() {
   const [analytics, setAnalytics] = useState<any>(null);
@@ -27,34 +30,36 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<'today' | 'tomorrow' | 'all'>('today');
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
+  const [incomeDay, setIncomeDay] = useState(() => formatDateISO(new Date()));
+  const [isClearingIncome, setIsClearingIncome] = useState(false);
+  const latestLoad = useRef(0);
 
   const loadData = async () => {
+    const request = ++latestLoad.current;
+    const now = new Date();
+    const { today, tomorrow } = getTwoAllowedDays(now);
+    setIncomeDay(today.dateISO);
     try {
       setIsLoading(true);
-      const [statsRes, bookingsRes] = await Promise.all([
-        fetch('/api/analytics'),
-        fetch('/api/bookings'),
+      const [stats, bookings] = await Promise.allSettled([
+        fetch('/api/analytics').then((res) => res.json()),
+        fetch('/api/bookings').then((res) => res.json()),
       ]);
+      if (request !== latestLoad.current) return;
 
-      const statsData = await statsRes.json();
-      const bookingsData = await bookingsRes.json();
-
-      if (statsData.success) {
-        setAnalytics(statsData.analytics);
+      if (stats.status === 'fulfilled' && stats.value.success) {
+        setAnalytics(stats.value.analytics);
       }
 
-      if (bookingsData.success) {
-        const all: Booking[] = bookingsData.bookings || [];
-        const todayIso = statsData.analytics?.todayISO;
-        const tomorrowIso = statsData.analytics?.tomorrowISO;
-
-        setTodayBookings(all.filter((b) => b.appointment_date === todayIso));
-        setTomorrowBookings(all.filter((b) => b.appointment_date === tomorrowIso));
+      if (bookings.status === 'fulfilled' && bookings.value.success) {
+        const all: Booking[] = bookings.value.bookings || [];
+        setTodayBookings(all.filter((b) => b.appointment_date === today.dateISO));
+        setTomorrowBookings(all.filter((b) => b.appointment_date === tomorrow.dateISO));
       }
     } catch (err) {
       console.error('Failed to load admin data', err);
     } finally {
-      setIsLoading(false);
+      if (request === latestLoad.current) setIsLoading(false);
     }
   };
 
@@ -62,8 +67,40 @@ export default function AdminDashboardPage() {
     loadData();
     // Auto-refresh every 30 seconds for real-time synchronization
     const timer = setInterval(loadData, 30000);
-    return () => clearInterval(timer);
+    let midnightTimer: ReturnType<typeof setTimeout>;
+    const scheduleMidnightRefresh = () => {
+      const now = new Date();
+      const { tomorrow } = getTwoAllowedDays(now);
+      const midnight = Date.parse(`${tomorrow.dateISO}T00:00:00+05:30`);
+      midnightTimer = setTimeout(() => {
+        loadData();
+        scheduleMidnightRefresh();
+      }, midnight - now.getTime());
+    };
+    scheduleMidnightRefresh();
+    window.addEventListener('focus', loadData);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(midnightTimer);
+      window.removeEventListener('focus', loadData);
+      latestLoad.current++;
+    };
   }, []);
+
+  const handleClearIncome = async () => {
+    if (!confirm('Clear Today’s Income for all admins? New payments will count from this point.')) return;
+    setIsClearingIncome(true);
+    try {
+      const response = await fetch('/api/analytics', { method: 'POST' });
+      if (!response.ok) throw new Error('Income reset failed');
+      await loadData();
+    } catch (error) {
+      console.error('Failed to clear income', error);
+      alert('Could not clear Today’s Income. Please try again.');
+    } finally {
+      setIsClearingIncome(false);
+    }
+  };
 
   const handleUpdateStatus = async (bookingId: string, status: 'completed' | 'cancelled') => {
     try {
@@ -71,14 +108,14 @@ export default function AdminDashboardPage() {
       const res = await fetch(`/api/bookings/${bookingId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, paymentConfirmed: status === 'completed' }),
       });
       const data = await res.json();
-      if (data.success) {
-        await loadData();
-      }
+      if (!data.success) throw new Error(data.error);
+      await loadData();
     } catch (err) {
       console.error('Failed to update status', err);
+      alert('Could not update the appointment. Please refresh and try again.');
     } finally {
       setIsUpdating(null);
     }
@@ -190,6 +227,30 @@ export default function AdminDashboardPage() {
               {analytics?.cancelledCount ?? 0}
             </div>
             <span className="text-[10px] text-red-500 font-medium">Released slots</span>
+          </div>
+          <div className="col-span-2 bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
+            <div className="flex items-center justify-between text-gray-500 mb-1">
+              <span className="text-[11px] font-semibold">Today&apos;s Income</span>
+              <div className="w-6 h-6 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
+                <IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-2xl font-black text-green-700" aria-live="polite">
+                {analytics?.todayISO === incomeDay && analytics.todayIncome === null
+                  ? 'Unavailable'
+                  : rupees.format(analytics?.todayISO === incomeDay ? analytics.todayIncome ?? 0 : 0)}
+              </div>
+              <button
+                type="button"
+                onClick={handleClearIncome}
+                disabled={isClearingIncome || analytics?.todayISO !== incomeDay || !(analytics.todayIncome > 0)}
+                className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                aria-label="Clear today's income"
+              >
+                {isClearingIncome ? 'Clearing…' : 'Clear'}
+              </button>
+            </div>
           </div>
         </section>
 
@@ -316,20 +377,25 @@ export default function AdminDashboardPage() {
                     {/* Action Bar */}
                     <div className="pt-2 border-t border-brand-50 flex items-center justify-between gap-2">
                       {/* Direct Phone Dial Button */}
-                      <a
+                      {booking.status !== 'cancelled' && booking.status !== 'completed' && booking.customer?.phone && <a
                         href={`tel:+91${booking.customer?.phone || ''}`}
                         className="flex-1 py-2 px-3 bg-green-50 hover:bg-green-100 active:scale-95 text-green-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
                       >
                         <Phone className="w-3.5 h-3.5" />
                         <span>Call ({booking.customer?.phone?.slice(-4) || 'Direct'})</span>
-                      </a>
+                      </a>}
 
                       {/* Complete Button */}
                       {booking.status === 'confirmed' && (
                         <button
                           type="button"
                           disabled={isItemUpdating}
-                          onClick={() => handleUpdateStatus(booking.id, 'completed')}
+                          onClick={() => {
+                            const amount = booking.service?.price;
+                            if (amount !== undefined && confirm(`Complete this appointment and confirm payment of ${rupees.format(amount)}?`)) {
+                              handleUpdateStatus(booking.id, 'completed');
+                            }
+                          }}
                           className="py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95 disabled:opacity-50"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />

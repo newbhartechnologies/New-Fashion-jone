@@ -4,6 +4,7 @@ import {
   getBookingByCancelToken,
   updateBookingStatus,
   getBookings,
+  archiveBooking,
 } from '@/lib/storage';
 import { BookingStatus } from '@/types';
 import { ADMIN_COOKIE, getAdminUser } from '@/lib/admin-session';
@@ -11,6 +12,22 @@ import { ADMIN_COOKIE, getAdminUser } from '@/lib/admin-session';
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
+
+export async function DELETE(req: NextRequest, { params }: RouteContext) {
+  if (!await getAdminUser(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
+  }
+  try {
+    const { id } = await params;
+    if (!await archiveBooking(id)) {
+      return NextResponse.json({ success: false, error: 'Booking not found' }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Failed to delete booking', error);
+    return NextResponse.json({ success: false, error: 'Could not delete booking' }, { status: 500 });
+  }
+}
 
 export async function GET(
   req: NextRequest,
@@ -73,11 +90,11 @@ export async function PATCH(
       );
     }
 
-    const updated = await updateBookingStatus(id, status);
+    const updated = await updateBookingStatus(id, status, body.paymentConfirmed === true);
 
     if (!updated) {
       return NextResponse.json(
-        { success: false, error: 'Booking not found' },
+        { success: false, error: 'Booking not found or unavailable for this update' },
         { status: 404 }
       );
     }

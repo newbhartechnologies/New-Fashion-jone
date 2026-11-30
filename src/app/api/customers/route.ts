@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
-import { getCustomerDetails } from '@/lib/storage';
+import { getCustomers, getCustomerDetails } from '@/lib/storage';
 
 export async function GET(req: NextRequest) {
   try {
@@ -7,10 +7,8 @@ export async function GET(req: NextRequest) {
     const phone = searchParams.get('phone');
 
     if (!phone) {
-      return NextResponse.json(
-        { success: false, error: 'Phone number is required' },
-        { status: 400 }
-      );
+      const customers = await getCustomers(searchParams.get('query')?.trim());
+      return NextResponse.json({ success: true, customers });
     }
 
     const details = await getCustomerDetails(phone);

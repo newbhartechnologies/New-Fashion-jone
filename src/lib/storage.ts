@@ -39,6 +39,7 @@ interface LocalDB {
   blockedSlots: BlockedSlot[];
   breakTimes: BreakTime[];
   settings: AvailabilitySettings;
+  incomeResets?: Record<string, string>;
 }
 
 const DEFAULT_SETTINGS: AvailabilitySettings = {
@@ -908,7 +909,8 @@ export async function getBookings(params?: {
   const client = getDatabase();
   let list: Booking[];
   if (client) {
-    let query = client.from('bookings').select(bookingSelect).order('appointment_date').order('start_time').order('id');
+    let query = client.from('bookings').select(bookingSelect).is('deleted_at', null)
+      .order('appointment_date').order('start_time').order('id');
     if (params?.date) query = query.eq('appointment_date', params.date);
     if (params?.status && params.status !== 'all') query = query.eq('status', params.status);
     list = [];
@@ -920,7 +922,7 @@ export async function getBookings(params?: {
     }
   } else {
     const db = readLocalDB();
-    list = db.bookings.map((b) => {
+    list = db.bookings.filter((b) => !b.deleted_at).map((b) => {
       const customer = db.customers.find((c) => c.id === b.customer_id);
       const service = db.services.find((s) => s.id === b.service_id);
       return withSelectedServices({ ...b, customer, service });
@@ -1010,12 +1012,42 @@ export async function cancelBookingWithToken(token: string): Promise<boolean> {
   }
 }
 
-export async function updateBookingStatus(
-  bookingId: string,
-  status: BookingStatus
-): Promise<Booking | null> {
+export async function archiveBooking(bookingId: string): Promise<boolean> {
   const client = getDatabase();
   if (client) {
+    const { data } = await client.rpc('archive_booking', { p_booking_id: bookingId }).throwOnError();
+    return data === true;
+  }
+  const release = await acquireLock();
+  try {
+    const db = readLocalDB();
+    const booking = db.bookings.find((b) => b.id === bookingId);
+    if (!booking) return false;
+    if (booking.deleted_at) return true;
+    booking.deleted_at = new Date().toISOString();
+    booking.updated_at = booking.deleted_at;
+    if (booking.status === 'confirmed') booking.status = 'cancelled';
+    writeLocalDB(db);
+    return true;
+  } finally {
+    release();
+  }
+}
+
+export async function updateBookingStatus(
+  bookingId: string,
+  status: BookingStatus,
+  paymentConfirmed = false
+): Promise<Booking | null> {
+  const client = getDatabase();
+  const recordPayment = status === 'completed' && paymentConfirmed;
+  if (client) {
+    if (recordPayment) {
+      const { data } = await client.rpc('complete_paid_booking', { p_booking_id: bookingId }).throwOnError();
+      if (!data) return null;
+      return withSelectedServices((await client.from('bookings').select(bookingSelect)
+        .eq('id', bookingId).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
+    }
     const query = client.from('bookings').update({ status }).eq('id', bookingId);
     return withSelectedServices((await query.select(bookingSelect).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
   }
@@ -1023,14 +1055,23 @@ export async function updateBookingStatus(
   try {
     const db = readLocalDB();
     const booking = db.bookings.find((b) => b.id === bookingId);
-    if (!booking) return null;
+    if (!booking || booking.deleted_at) return null;
 
+    const service = db.services.find((s) => s.id === booking.service_id);
+    if (recordPayment) {
+      if (booking.status !== 'confirmed' && booking.status !== 'completed') return null;
+      if (!booking.paid_at) {
+        const amount = withSelectedServices({ ...booking, service }).service?.price;
+        if (amount === undefined) throw new Error('Booking service price is unavailable');
+        booking.paid_at = new Date().toISOString();
+        booking.paid_amount = amount;
+      }
+    }
     booking.status = status;
     booking.updated_at = new Date().toISOString();
     writeLocalDB(db);
 
     const customer = db.customers.find((c) => c.id === booking.customer_id);
-    const service = db.services.find((s) => s.id === booking.service_id);
     return withSelectedServices({ ...booking, customer, service });
   } finally {
     release();
@@ -1108,17 +1149,51 @@ export async function getCustomerDetails(customerId: string): Promise<{
 // ANALYTICS
 // ----------------------------------------------------------------------
 
+export async function clearTodayIncome() {
+  const client = getDatabase();
+  if (client) {
+    await client.rpc('clear_today_income').throwOnError();
+    return;
+  }
+  const release = await acquireLock();
+  try {
+    const db = readLocalDB();
+    const now = new Date();
+    db.incomeResets ??= {};
+    db.incomeResets[formatDateISO(now)] = now.toISOString();
+    writeLocalDB(db);
+  } finally {
+    release();
+  }
+}
+
 export async function getAdminAnalytics() {
   const { today, tomorrow } = getTwoAllowedDays();
   const client = getDatabase();
-  const bookings = await getBookings();
+  const [bookings, income] = await Promise.all([
+    getBookings(),
+    client?.rpc('get_booking_income', { p_day: today.dateISO }),
+  ]);
+  if (income?.error) {
+    console.error('Failed to load booking income', income.error.code, income.error.message);
+  }
+  const localDB = client ? null : readLocalDB();
   const totalCustomers = client
     ? (await client.from('customers').select('id', { head: true, count: 'exact' }).throwOnError()).count ?? 0
-    : readLocalDB().customers.length;
+    : localDB?.customers.length ?? 0;
 
   const todayBookings = bookings.filter((b) => b.appointment_date === today.dateISO);
   const tomorrowBookings = bookings.filter((b) => b.appointment_date === tomorrow.dateISO);
   const completedBookings = bookings.filter((b) => b.status === 'completed');
+  const clearedAt = localDB?.incomeResets?.[today.dateISO];
+  const todayIncome = client
+    ? income?.data == null || income.error ? null : Number(income.data)
+    : localDB?.bookings.reduce((sum, booking) => (
+      booking.status === 'completed' && booking.paid_at && formatDateISO(new Date(booking.paid_at)) === today.dateISO
+        && (!clearedAt || booking.paid_at > clearedAt)
+        ? sum + (booking.paid_amount ?? 0)
+        : sum
+    ), 0) ?? 0;
   const cancelledBookings = bookings.filter((b) => b.status === 'cancelled');
 
   // Service breakdown
@@ -1131,6 +1206,7 @@ export async function getAdminAnalytics() {
   }
 
   return {
+    todayIncome,
     todayCount: todayBookings.length,
     tomorrowCount: tomorrowBookings.length,
     completedCount: completedBookings.length,

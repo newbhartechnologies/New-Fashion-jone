@@ -10,7 +10,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/slots/') ||
     (pathname === '/api/services' && (request.method !== 'GET' || searchParams.get('all') === 'true')) ||
     (pathname === '/api/bookings' && request.method === 'GET') ||
-    (pathname.startsWith('/api/bookings/') && request.method === 'PATCH');
+    (pathname.startsWith('/api/bookings/') && ['PATCH', 'DELETE'].includes(request.method));
 
   if ((!adminPage && !adminApi) || await getAdminUser(request.cookies.get(ADMIN_COOKIE)?.value)) {
     return NextResponse.next();

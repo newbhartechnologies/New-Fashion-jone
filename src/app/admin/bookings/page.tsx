@@ -15,34 +15,37 @@ import {
   User,
   Loader2,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import { Booking, BookingStatus } from '@/types';
-import { formatTime12h } from '@/lib/timezone';
+import { formatTime12h, getTwoAllowedDays } from '@/lib/timezone';
+
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+function getBookingDates(now = new Date()) {
+  const { today, tomorrow } = getTwoAllowedDays(now);
+  return { today: today.dateISO, tomorrow: tomorrow.dateISO };
+}
 
 export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [dateFilter, setDateFilter] = useState<'today' | 'tomorrow' | 'all'>('today');
+  const [dateFilter, setDateFilter] = useState<'today' | 'tomorrow' | 'history'>('today');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [draftStatus, setDraftStatus] = useState<BookingStatus | null>(null);
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
-  const [todayIso, setTodayIso] = useState('');
-  const [tomorrowIso, setTomorrowIso] = useState('');
+  const [bookingDates, setBookingDates] = useState(() => getBookingDates());
 
   const loadBookings = async () => {
     try {
       setIsLoading(true);
-      const [res, daysRes] = await Promise.all([fetch('/api/bookings'), fetch('/api/slots')]);
+      const res = await fetch('/api/bookings');
       const data = await res.json();
-      const daysData = await daysRes.json();
 
       if (data.success) {
         setBookings(data.bookings || []);
-      }
-      if (daysData.allowedDays) {
-        setTodayIso(daysData.allowedDays.today.dateISO);
-        setTomorrowIso(daysData.allowedDays.tomorrow.dateISO);
       }
     } catch (e) {
       console.error('Failed to load bookings', e);
@@ -53,25 +56,65 @@ export default function AdminBookingsPage() {
 
   useEffect(() => {
     loadBookings();
+    let midnightTimer: ReturnType<typeof setTimeout>;
+    const refreshBookingDays = () => {
+      clearTimeout(midnightTimer);
+      const now = new Date();
+      const dates = getBookingDates(now);
+      setBookingDates(dates);
+      setSelectedBooking((booking) => booking && booking.appointment_date >= dates.today ? booking : null);
+      const midnight = Date.parse(`${dates.tomorrow}T00:00:00+05:30`);
+      midnightTimer = setTimeout(() => {
+        refreshBookingDays();
+        loadBookings();
+      }, midnight - now.getTime());
+    };
+    refreshBookingDays();
+    window.addEventListener('focus', refreshBookingDays);
+    return () => {
+      clearTimeout(midnightTimer);
+      window.removeEventListener('focus', refreshBookingDays);
+    };
   }, []);
 
   const handleUpdateStatus = async (bookingId: string, status: BookingStatus) => {
+    if (status === 'completed') {
+      const amount = selectedBooking?.service?.price;
+      if (amount === undefined || !confirm(`Complete this appointment and confirm payment of ${rupees.format(amount)}?`)) return;
+    }
     try {
       setIsUpdating(bookingId);
       const res = await fetch(`/api/bookings/${bookingId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, paymentConfirmed: status === 'completed' }),
       });
       const data = await res.json();
-      if (data.success) {
-        await loadBookings();
-        if (selectedBooking && selectedBooking.id === bookingId) {
-          setSelectedBooking({ ...selectedBooking, status });
-        }
+      if (!data.success) throw new Error(data.error);
+      await loadBookings();
+      if (selectedBooking && selectedBooking.id === bookingId) {
+        setSelectedBooking(data.booking);
+        setDraftStatus(null);
       }
     } catch (e) {
       console.error('Update failed', e);
+      alert('Could not update the appointment. Please refresh and try again.');
+    } finally {
+      setIsUpdating(null);
+    }
+  };
+
+  const handleDelete = async (booking: Booking) => {
+    if (!confirm(`Delete booking ${booking.booking_reference} from the admin list?`)) return;
+    try {
+      setIsUpdating(booking.id);
+      const res = await fetch(`/api/bookings/${booking.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Delete failed');
+      setBookings((current) => current.filter((item) => item.id !== booking.id));
+      setSelectedBooking((current) => current?.id === booking.id ? null : current);
+    } catch (error) {
+      console.error('Failed to delete booking', error);
+      alert('Could not delete the booking. Please try again.');
     } finally {
       setIsUpdating(null);
     }
@@ -80,8 +123,9 @@ export default function AdminBookingsPage() {
   // Filter bookings
   const filteredBookings = bookings.filter((b) => {
     // 1. Date filter
-    if (dateFilter === 'today' && b.appointment_date !== todayIso) return false;
-    if (dateFilter === 'tomorrow' && b.appointment_date !== tomorrowIso) return false;
+    const date = dateFilter === 'tomorrow' ? bookingDates.tomorrow : bookingDates.today;
+    if (b.appointment_date !== date) return false;
+    if (dateFilter === 'history' && b.status === 'confirmed') return false;
 
     // 2. Status filter
     if (statusFilter !== 'all' && b.status !== statusFilter) return false;
@@ -123,7 +167,7 @@ export default function AdminBookingsPage() {
       <header className="px-5 pt-6 pb-4 bg-white border-b border-brand-100 sticky top-0 z-30 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-black text-brand-900 leading-tight">All Bookings</h1>
-          <p className="text-xs text-gray-500">Live Customer Queue & Historical Records</p>
+          <p className="text-xs text-gray-500">Live Customer Queue</p>
         </div>
         <button
           onClick={loadBookings}
@@ -167,12 +211,15 @@ export default function AdminBookingsPage() {
             Tomorrow
           </button>
           <button
-            onClick={() => setDateFilter('all')}
+            onClick={() => {
+              setDateFilter('history');
+              setStatusFilter('all');
+            }}
             className={`py-1.5 rounded-lg transition-all ${
-              dateFilter === 'all' ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-600'
+              dateFilter === 'history' ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-600'
             }`}
           >
-            All History
+            History
           </button>
         </div>
 
@@ -200,7 +247,9 @@ export default function AdminBookingsPage() {
           </div>
         ) : filteredBookings.length === 0 ? (
           <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
-            No bookings found matching your search or filters.
+            {dateFilter === 'history' && statusFilter === 'all' && !searchQuery.trim()
+              ? 'No completed, cancelled, or no-show bookings today.'
+              : 'No bookings found matching your search or filters.'}
           </div>
         ) : (
           <div className="space-y-3">
@@ -225,9 +274,9 @@ export default function AdminBookingsPage() {
                       <h3 className="font-bold text-sm text-brand-900">
                         {booking.customer?.full_name}
                       </h3>
-                      <div className="text-xs text-gray-500 font-mono mt-0.5">
+                      {booking.status !== 'cancelled' && booking.customer?.phone && <div className="text-xs text-gray-500 font-mono mt-0.5">
                         +91 {booking.customer?.phone}
-                      </div>
+                      </div>}
                       <div className="flex items-center gap-2 mt-1.5 text-xs text-gray-600 font-medium">
                         <span className="flex items-center gap-1">
                           <Scissors className="w-3.5 h-3.5 text-brand-500" />
@@ -250,24 +299,36 @@ export default function AdminBookingsPage() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="pt-2 border-t border-brand-50 flex items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-brand-50 flex flex-wrap items-center gap-2">
                     {/* Direct Call Button */}
-                    <a
+                    {booking.status !== 'cancelled' && booking.status !== 'completed' && booking.customer?.phone && <a
                       href={`tel:+91${booking.customer?.phone || ''}`}
                       className="flex-1 py-2 px-3 bg-green-50 hover:bg-green-100 active:scale-95 text-green-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span>Call Customer</span>
-                    </a>
+                    </a>}
 
                     {/* View Details */}
                     <button
                       type="button"
-                      onClick={() => setSelectedBooking(booking)}
+                      onClick={() => {
+                        setSelectedBooking(booking);
+                        setDraftStatus(null);
+                      }}
                       className="py-2 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Details</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isUpdating !== null}
+                      onClick={() => handleDelete(booking)}
+                      className="py-2 px-3 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -280,7 +341,7 @@ export default function AdminBookingsPage() {
       {/* BOOKING DETAILS MODAL / BOTTOM SHEET */}
       {selectedBooking && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
-          <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated">
+          <div className="bg-white rounded-3xl p-5 max-w-sm w-full max-h-full overflow-y-auto space-y-4 shadow-elevated">
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <div>
                 <span className="text-[10px] uppercase font-bold text-gray-400">Booking Details</span>
@@ -305,12 +366,18 @@ export default function AdminBookingsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">Mobile Number</span>
-                  <a
-                    href={`tel:+91${selectedBooking.customer?.phone}`}
-                    className="font-bold text-brand-700 font-mono hover:underline"
-                  >
-                    +91 {selectedBooking.customer?.phone}
-                  </a>
+                  {selectedBooking.status === 'cancelled' || !selectedBooking.customer?.phone ? (
+                    <span className="text-gray-500">—</span>
+                  ) : selectedBooking.status === 'completed' ? (
+                    <span className="font-bold text-brand-700 font-mono">+91 {selectedBooking.customer.phone}</span>
+                  ) : (
+                    <a
+                      href={`tel:+91${selectedBooking.customer.phone}`}
+                      className="font-bold text-brand-700 font-mono hover:underline"
+                    >
+                      +91 {selectedBooking.customer.phone}
+                    </a>
+                  )}
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500">Service</span>
@@ -351,7 +418,8 @@ export default function AdminBookingsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(selectedBooking.id, 'confirmed')}
+                    aria-pressed={draftStatus === 'confirmed'}
+                    onClick={() => setDraftStatus('confirmed')}
                     className="py-2.5 px-3 bg-green-50 hover:bg-green-100 text-green-700 font-bold rounded-xl border border-green-200 flex items-center justify-center gap-1 active:scale-95"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -360,7 +428,9 @@ export default function AdminBookingsPage() {
 
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(selectedBooking.id, 'completed')}
+                    disabled={isUpdating === selectedBooking.id || !['confirmed', 'completed'].includes(selectedBooking.status)}
+                    aria-pressed={draftStatus === 'completed'}
+                    onClick={() => setDraftStatus('completed')}
                     className="py-2.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-xl border border-blue-200 flex items-center justify-center gap-1 active:scale-95"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -369,11 +439,8 @@ export default function AdminBookingsPage() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (confirm('Cancel this booking?')) {
-                        handleUpdateStatus(selectedBooking.id, 'cancelled');
-                      }
-                    }}
+                    aria-pressed={draftStatus === 'cancelled'}
+                    onClick={() => setDraftStatus('cancelled')}
                     className="py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-xl border border-red-200 flex items-center justify-center gap-1 active:scale-95"
                   >
                     <XCircle className="w-3.5 h-3.5" />
@@ -382,23 +449,35 @@ export default function AdminBookingsPage() {
 
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(selectedBooking.id, 'no_show')}
+                    aria-pressed={draftStatus === 'no_show'}
+                    onClick={() => setDraftStatus('no_show')}
                     className="py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl border border-gray-300 flex items-center justify-center gap-1 active:scale-95"
                   >
                     <AlertCircle className="w-3.5 h-3.5" />
                     <span>No Show</span>
                   </button>
                 </div>
+                {draftStatus && <div className="flex items-center gap-2 text-gray-600">
+                  Selected status {statusBadge(draftStatus)}
+                </div>}
+                <button
+                  type="button"
+                  disabled={!draftStatus || isUpdating !== null}
+                  onClick={() => draftStatus && handleUpdateStatus(selectedBooking.id, draftStatus)}
+                  className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl disabled:opacity-50"
+                >
+                  Save
+                </button>
               </div>
 
               {/* Call customer directly */}
-              <a
+              {selectedBooking.status !== 'cancelled' && selectedBooking.status !== 'completed' && selectedBooking.customer?.phone && <a
                 href={`tel:+91${selectedBooking.customer?.phone}`}
                 className="w-full py-3 bg-green-600 hover:bg-green-700 active:scale-95 text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-soft mt-2"
               >
                 <Phone className="w-4 h-4" />
                 <span>Call Customer (+91 {selectedBooking.customer?.phone})</span>
-              </a>
+              </a>}
             </div>
           </div>
         </div>
