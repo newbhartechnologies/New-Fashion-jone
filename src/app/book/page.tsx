@@ -1,5 +1,7 @@
 'use client';
 
+import { displayDay, shiftDay, type PublicClosure } from '@/lib/closure-dates';
+
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -29,6 +31,8 @@ function BookPageContent() {
   const [phone, setPhone] = useState('');
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>('');
+  const [closedDates, setClosedDates] = useState<(PublicClosure & { nextDate: string; nextBookingDate: string | null })[]>([]);
+  const selectedClosure = closedDates.find(closure => closure.date === selectedDate);
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [notes, setNotes] = useState('');
 
@@ -73,14 +77,18 @@ function BookPageContent() {
 
   // 2. Fetch slots and allowed days
   useEffect(() => {
+    const controller = new AbortController();
     async function fetchSlots() {
       try {
         setIsLoadingSlots(true);
         const url = selectedDate ? `/api/slots?date=${selectedDate}` : '/api/slots';
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
         const data = await res.json();
+        if (controller.signal.aborted) return;
         if (data.success) {
           setSlots(data.slots || []);
+          setClosedDates(data.closedDates || []);
+          if (data.closedDates?.some((closure: PublicClosure) => closure.date === selectedDate)) setSelectedTime('');
           if (!selectedDate && data.allowedDays) {
             setSelectedDate(data.allowedDays.today.dateISO);
           }
@@ -91,12 +99,20 @@ function BookPageContent() {
           setErrorMessage(data.error || 'Failed to load slots.');
         }
       } catch (err) {
-        setErrorMessage('Failed to load slots.');
+        if (!controller.signal.aborted) setErrorMessage('Failed to load slots.');
       } finally {
-        setIsLoadingSlots(false);
+        if (!controller.signal.aborted) setIsLoadingSlots(false);
       }
     }
     fetchSlots();
+    const refresh = () => { if (document.visibilityState === 'visible') void fetchSlots(); };
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [selectedDate]);
 
   const selectedServices = useMemo(
@@ -180,7 +196,11 @@ function BookPageContent() {
           const refreshed = await fetch(`/api/slots?date=${selectedDate}`, { cache: 'no-store' })
             .then((response) => response.json())
             .catch(() => null);
-          if (refreshed?.success) setSlots(refreshed.slots || []);
+          if (refreshed?.success) {
+            setSlots(refreshed.slots || []);
+            setClosedDates(refreshed.closedDates || []);
+            if (data.code === 'STORE_CLOSED') setSelectedTime('');
+          }
         }
         return;
       }
@@ -427,7 +447,9 @@ function BookPageContent() {
                   setSelectedTime(''); // reset slot when switching date
                 }}
                 className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${
-                  selectedDate === allowedDays.today.dateISO
+                  closedDates.some(closure => closure.date === allowedDays.today.dateISO)
+                    ? 'bg-red-100 border-red-700 text-red-900'
+                    : selectedDate === allowedDays.today.dateISO
                     ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-elevated'
                     : 'bg-white border-brand-100 hover:border-brand-200 text-gray-900'
                 }`}
@@ -436,7 +458,7 @@ function BookPageContent() {
                   <span
                     className={`text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md ${
                       selectedDate === allowedDays.today.dateISO
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-brand-50 text-brand-900'
                         : 'bg-brand-50 text-brand-700'
                     }`}
                   >
@@ -444,23 +466,23 @@ function BookPageContent() {
                   </span>
                   <Calendar
                     className={`w-4 h-4 ${
-                      selectedDate === allowedDays.today.dateISO ? 'text-white' : 'text-brand-600'
+                      selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-white' : 'text-brand-600'
                     }`}
                   />
                 </div>
                 <div
                   className={`text-base font-extrabold ${
-                    selectedDate === allowedDays.today.dateISO ? 'text-white' : 'text-brand-900'
+                    selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-white' : 'text-brand-900'
                   }`}
                 >
                   {allowedDays.today.dateFormatted}
                 </div>
                 <div
                   className={`text-xs mt-0.5 ${
-                    selectedDate === allowedDays.today.dateISO ? 'text-brand-200' : 'text-gray-500'
+                    selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-brand-200' : 'text-gray-600'
                   }`}
                 >
-                  Available appointments
+                  {closedDates.some(closure => closure.date === allowedDays.today.dateISO) ? 'Store Closed' : 'Available appointments'}
                 </div>
               </button>
 
@@ -472,7 +494,9 @@ function BookPageContent() {
                   setSelectedTime('');
                 }}
                 className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${
-                  selectedDate === allowedDays.tomorrow.dateISO
+                  closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO)
+                    ? 'bg-red-100 border-red-700 text-red-900'
+                    : selectedDate === allowedDays.tomorrow.dateISO
                     ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-elevated'
                     : 'bg-white border-brand-100 hover:border-brand-200 text-gray-900'
                 }`}
@@ -481,7 +505,7 @@ function BookPageContent() {
                   <span
                     className={`text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md ${
                       selectedDate === allowedDays.tomorrow.dateISO
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-brand-50 text-brand-900'
                         : 'bg-brand-50 text-brand-700'
                     }`}
                   >
@@ -489,23 +513,23 @@ function BookPageContent() {
                   </span>
                   <Calendar
                     className={`w-4 h-4 ${
-                      selectedDate === allowedDays.tomorrow.dateISO ? 'text-white' : 'text-brand-600'
+                      selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-white' : 'text-brand-600'
                     }`}
                   />
                 </div>
                 <div
                   className={`text-base font-extrabold ${
-                    selectedDate === allowedDays.tomorrow.dateISO ? 'text-white' : 'text-brand-900'
+                    selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-white' : 'text-brand-900'
                   }`}
                 >
                   {allowedDays.tomorrow.dateFormatted}
                 </div>
                 <div
                   className={`text-xs mt-0.5 ${
-                    selectedDate === allowedDays.tomorrow.dateISO ? 'text-brand-200' : 'text-gray-500'
+                    selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-brand-200' : 'text-gray-600'
                   }`}
                 >
-                  Available appointments
+                  {closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO) ? 'Store Closed' : 'Available appointments'}
                 </div>
               </button>
             </div>
@@ -522,11 +546,26 @@ function BookPageContent() {
               Select Time Slot
             </h2>
             <span className="text-xs text-gray-500">
-              {slots.filter((s) => !s.is_expired && !s.is_blocked && !s.is_break && (s.booked_count || 0) < s.capacity).length} slots open
+              {selectedClosure ? 0 : slots.filter((s) => !s.is_expired && !s.is_blocked && !s.is_break && (s.booked_count || 0) < s.capacity).length} slots open
             </span>
           </div>
 
-          {isLoadingSlots ? (
+          {selectedClosure ? (
+            <div className="space-y-1 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="status">
+              <h3 className="font-bold">Salon Temporarily Closed</h3>
+              {shiftDay(selectedClosure.date, 1) === selectedClosure.nextDate ?
+                <p>New Fashion jone Salon is closed on {displayDay(selectedClosure.date)}.</p> :
+                <p>New Fashion jone Salon is closed from {displayDay(selectedClosure.date)} through {displayDay(shiftDay(selectedClosure.nextDate, -1))}.</p>}
+              {selectedClosure.notice && <p className="whitespace-pre-wrap break-words">{selectedClosure.notice}</p>}
+              <p>Expected reopening {displayDay(selectedClosure.nextDate)}.</p>
+              {selectedClosure.nextBookingDate ?
+                <button type="button" className="min-h-10 font-bold underline" onClick={() => {
+                  setSelectedDate(selectedClosure.nextBookingDate!);
+                  setSelectedTime('');
+                }}>Book on {displayDay(selectedClosure.nextBookingDate)}</button> :
+                <p>Please check again for available appointments. Bookings open for today and tomorrow.</p>}
+            </div>
+          ) : isLoadingSlots ? (
             <div className="py-8 flex items-center justify-center text-brand-600">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
@@ -634,7 +673,7 @@ function BookPageContent() {
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoadingSlots || !!selectedClosure}
           className="w-full py-3.5 bg-gradient-to-r from-brand-600 to-brand-800 hover:from-brand-700 hover:to-brand-900 active:scale-[0.98] disabled:opacity-70 text-white rounded-xl font-bold text-sm shadow-soft flex items-center justify-center gap-2 transition-all"
         >
           {isSubmitting ? (

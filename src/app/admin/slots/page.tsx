@@ -28,6 +28,8 @@ export default function AdminSlotsPage() {
   } | null>(null);
 
   const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [closedDates, setClosedDates] = useState<string[]>([]);
+  const storeClosed = closedDates.includes(selectedDate);
   const [summary, setSummary] = useState({ total: 0, booked: 0, available: 0, blocked: 0 });
   const [breaks, setBreaks] = useState<BreakTime[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,6 +66,7 @@ export default function AdminSlotsPage() {
 
       if (slotData.success) {
         setSlots(slotData.slots || []);
+        setClosedDates(slotData.closedDates?.map((closure: { date: string }) => closure.date) || []);
         setSummary(slotData.summary || { total: 0, booked: 0, available: 0, blocked: 0 });
         if (slotData.allowedDays) {
           setAllowedDays(slotData.allowedDays);
@@ -213,13 +216,15 @@ export default function AdminSlotsPage() {
 
     try {
       setIsActionLoading(true);
+      setSlotError('');
       const targets =
         genApplyTarget === 'both' && allowedDays
           ? [allowedDays.today.dateISO, allowedDays.tomorrow.dateISO]
           : [selectedDate];
 
+      if (targets.some(date => closedDates.includes(date))) throw new Error('Store Closed. Choose an open date.');
       for (const targetDate of targets) {
-        await fetch('/api/slots/generate', {
+        const response = await fetch('/api/slots/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -230,12 +235,14 @@ export default function AdminSlotsPage() {
             capacity: Number(genCapacity),
           }),
         });
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error || 'Failed to generate slots.');
       }
 
       setShowGenerateModal(false);
       await loadSlots(selectedDate);
     } catch (e) {
-      console.error('Slot generation failed', e);
+      setSlotError(e instanceof Error ? e.message : 'Failed to generate slots.');
     } finally {
       setIsActionLoading(false);
     }
@@ -253,7 +260,7 @@ export default function AdminSlotsPage() {
           setSelectedDate(allowedDays.tomorrow.dateISO);
         }
         await loadSlots(allowedDays?.tomorrow.dateISO);
-      }
+      } else setSlotError(data.error || 'No slots could be copied.');
     } catch (e) {
       console.error('Copy slots failed', e);
     } finally {
@@ -394,10 +401,13 @@ export default function AdminSlotsPage() {
         )}
 
         {/* Action Controls: Add Slots & Break Management */}
+        {storeClosed && <p role="status" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">Store Closed</p>}
+        {slotError && !selectedSlotDetails && !showGenerateModal && <p role="alert" className="text-xs text-red-700">{slotError}</p>}
         <section className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowGenerateModal(true)}
+            disabled={isLoading || storeClosed}
+            onClick={() => { setSlotError(''); setShowGenerateModal(true); }}
             className="flex-1 py-2.5 px-3 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-soft flex items-center justify-center gap-1.5 transition-all"
           >
             <Plus className="w-4 h-4" />
@@ -407,6 +417,7 @@ export default function AdminSlotsPage() {
           <button
             type="button"
             onClick={handleCopyTodayToTomorrow}
+            disabled={isLoading || !!allowedDays && closedDates.includes(allowedDays.tomorrow.dateISO)}
             title="Copy Today's Schedule to Tomorrow"
             className="py-2.5 px-3 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all active:scale-95 border border-brand-200/80"
           >
@@ -466,6 +477,8 @@ export default function AdminSlotsPage() {
             <div className="py-12 flex items-center justify-center text-brand-600">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
+          ) : storeClosed ? (
+            <p className="rounded-xl bg-white p-4 text-xs text-gray-600">Slots will become eligible for bookings when this date reopens.</p>
           ) : slots.length === 0 ? (
             <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500">
               No slots found. Tap <strong>+ Add / Generate Slots</strong> to create appointments.
@@ -711,6 +724,7 @@ export default function AdminSlotsPage() {
                 ✕
               </button>
             </div>
+            {slotError && <p role="alert" className="text-xs text-red-700">{slotError}</p>}
 
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">

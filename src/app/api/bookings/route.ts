@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { bookAppointment, getBookings } from '@/lib/storage';
+import { assertDateOpen, storeClosedResponse } from '@/lib/store-closures';
+import { isDate } from '@/lib/closure-dates';
 import { isValidIndianPhone, cleanPhoneNumber, isValidBookingDate, isTimeSlotExpired } from '@/lib/timezone';
 
 export async function GET(req: NextRequest) {
@@ -53,6 +55,8 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    if (isDate(appointment_date)) await assertDateOpen(appointment_date);
 
     // 4. Validate appointment date (Strictly Today or Tomorrow)
     if (!appointment_date || !isValidBookingDate(appointment_date)) {
@@ -110,6 +114,8 @@ export async function POST(req: NextRequest) {
       { status: 201, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error: unknown) {
+    const closed = storeClosedResponse(error);
+    if (closed) return closed;
     const fields = error && typeof error === 'object'
       ? error as Partial<Record<'code' | 'message' | 'details' | 'hint', unknown>>
       : {};

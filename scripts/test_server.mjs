@@ -11,10 +11,17 @@ const post = (path, body, headers) => request(path, {
 const homepage = await request('/');
 assert.equal(homepage.status, 200);
 assert.match(await homepage.text(), /salon/i);
-for (const path of ['/api/customers', '/api/bookings', '/api/analytics', '/api/services?all=true', '/api/settings']) {
+for (const path of [
+  '/api/customers', '/api/bookings', '/api/analytics', '/api/services?all=true', '/api/settings',
+  '/api/store-closures', '/api/store-closures/history', '/api/store-closures/00000000-0000-0000-0000-000000000000',
+]) {
   assert.equal((await request(path, { headers: { Cookie: 'fz_admin_session=invalid' } })).status, 401, path);
 }
+for (const path of ['/api/store-closures', '/api/store-closures/preview', '/api/store-closures/reopen']) {
+  assert.equal((await post(path, {})).status, 401, path);
+}
 assert.equal((await request('/admin')).status, 307);
+assert.equal((await request('/admin/store-closures')).status, 307);
 assert.equal((await post('/api/bookings/cancel', { bookingId: 'test' })).status, 401);
 assert.equal((await request('/api/bookings/test')).status, 404);
 console.log('Homepage and anonymous-access checks passed');

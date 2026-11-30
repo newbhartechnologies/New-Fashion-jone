@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { blockSlot, unblockSlot } from '@/lib/storage';
 import { isValidBookingDate } from '@/lib/timezone';
+import { assertDateOpen, storeClosedResponse } from '@/lib/store-closures';
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,9 +22,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await assertDateOpen(date);
     const blocked = await blockSlot(date, startTime, endTime || startTime, reason);
     return NextResponse.json({ success: true, blocked });
   } catch (error: any) {
+    const closed = storeClosedResponse(error);
+    if (closed) return closed;
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to block slot' },
       { status: 500 }
@@ -44,9 +48,15 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    if (!isValidBookingDate(date)) {
+      return NextResponse.json({ success: false, error: 'Choose Today or Tomorrow.' }, { status: 400 });
+    }
+    await assertDateOpen(date);
     const unblocked = await unblockSlot(date, startTime);
     return NextResponse.json({ success: unblocked });
   } catch (error: any) {
+    const closed = storeClosedResponse(error);
+    if (closed) return closed;
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to unblock slot' },
       { status: 500 }

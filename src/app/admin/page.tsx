@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Booking } from '@/types';
 import { formatDateISO, formatTime12h, getTwoAllowedDays } from '@/lib/timezone';
+import { displayDay } from '@/lib/closure-dates';
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 
@@ -172,6 +173,18 @@ export default function AdminDashboardPage() {
 
       {/* Main Container */}
       <div className="px-5 -mt-2 space-y-6">
+        {analytics?.salonStatus && <section className="space-y-2 rounded-2xl border border-brand-100 bg-white p-4 text-xs shadow-sm">
+          <h2 className="flex items-center gap-2 text-sm font-black text-brand-900">
+            <span className={'size-2.5 rounded-full ' + (analytics.salonStatus.open ? 'bg-green-600' : 'bg-red-600')} />
+            Salon {analytics.salonStatus.open ? 'Open' : 'Closed'}
+          </h2>
+          <p>Upcoming closure <strong>{displayDay(analytics.salonStatus.nextClosure)}</strong></p>
+          <p>Next opening <strong>{displayDay(analytics.salonStatus.nextOpening)}</strong></p>
+          <div className="grid grid-cols-2 gap-2 border-t border-brand-100 pt-2">
+            <p>Total Bookings <strong className="block text-base">{analytics.totalBookings}</strong></p>
+            <p>Total Income <strong className="block text-base">{analytics.totalIncome == null ? 'Unavailable' : rupees.format(analytics.totalIncome)}</strong></p>
+          </div>
+        </section>}
         {/* 2-Column Compact Analytics Grid */}
         <section className="grid grid-cols-2 gap-3">
           {/* Today's Bookings */}

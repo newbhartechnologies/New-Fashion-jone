@@ -6,6 +6,8 @@ export async function middleware(request: NextRequest) {
   const adminPage = pathname.startsWith('/admin') && pathname !== '/admin/login';
   const adminApi =
     pathname.startsWith('/api/customers') ||
+    ((pathname === '/api/store-closures' || pathname.startsWith('/api/store-closures/')) &&
+      !(pathname === '/api/store-closures/availability' && request.method === 'GET')) ||
     ['/api/analytics', '/api/breaks', '/api/settings'].includes(pathname) ||
     pathname.startsWith('/api/slots/') ||
     (pathname === '/api/services' && (request.method !== 'GET' || searchParams.get('all') === 'true')) ||

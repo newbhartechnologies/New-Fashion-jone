@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
+import { closureJson, databaseMessage, storeClosedResponse } from '@/lib/store-closures';
 import {
   getBookingByCancelToken,
   updateBookingStatus,
@@ -101,6 +102,11 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error: any) {
+    const closed = storeClosedResponse(error);
+    if (closed) return closed;
+    if (databaseMessage(error).startsWith('STORE_CLOSURE_CANCELLED:')) {
+      return closureJson({ success: false, error: 'This appointment was cancelled by a store closure. Create a new booking.' }, 409);
+    }
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to update booking status' },
       { status: 500 }

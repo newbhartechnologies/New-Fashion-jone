@@ -84,6 +84,8 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the l
 
 ## Cloudflare Workers deployment
 
+For Store Closures, apply [migration 20261201000500](supabase/migrations/20261201000500_store_closures.sql) before rolling out the Worker that calls its RPCs. Verify the target Supabase project, its migration history, and its existing closure objects. If closure objects already exist, compare their definitions with the migration and reconcile the migration history before applying SQL. On staging, review `supabase db push --dry-run` before applying pending migrations. Use disposable staging bookings to verify a closure and a partial reopening, then take a backup and obtain approval before any production migration or deployment.
+
 Use the existing `new-fashion-jone` Worker, which serves the Next.js API routes through OpenNext. In **Settings → Builds**, set the repository root to `/`, select the Git branch carrying the changes, and set the build command to `npx opennextjs-cloudflare build` and deploy command to `npx opennextjs-cloudflare deploy`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the build and runtime. Set `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAIL` as runtime secrets in **Variables and Secrets**. The URL and both keys must belong to the same Supabase project. If using `NEXT_PUBLIC_APP_URL` for the QR fallback, set it to the public HTTPS origin at build time.
 
 For a manual deployment from the repository root, apply the database migrations first, configure the variables, authenticate Wrangler to the account that owns the existing Worker, then run:
@@ -111,3 +113,15 @@ node scripts/test_server.mjs
 ```
 
 Set `SALON_TEST_URL` to target another preview. For booking and admin tests against a disposable staging database, set `SALON_TEST_STAGING_WRITES=true` along with `SALON_TEST_ADMIN_EMAIL`, `SALON_TEST_ADMIN_PASSWORD`, and `SALON_TEST_PHONE`. The test creates and cancels a staging booking and retains the cancelled record.
+
+The Store Closures regression suite creates its own PostgreSQL database from the repository migrations. Run it on Node.js 24 or newer with PGlite for calendar and transaction coverage. The native Windows runner also checks simultaneous booking and closure transactions through two independent connections.
+
+```bash
+npm install --prefix .wrangler/closure-verification --no-save --no-package-lock @electric-sql/pglite@0.6.1
+node scripts/test_store_closures.mjs .wrangler/closure-verification/node_modules/@electric-sql/pglite/dist/index.js
+
+npm install --prefix .wrangler/closure-verification --no-save --no-package-lock embedded-postgres@18.7.0-beta.19
+node scripts/test_store_closures.mjs .wrangler/closure-verification/node_modules/embedded-postgres/dist/index.js --native
+```
+
+Customers can book today and tomorrow in Asia/Kolkata. Expected reopening can appear beyond that booking window. Closure operations save cancellation audit records and display public notices on the booking page. This repository has no integrated email, SMS or WhatsApp delivery.

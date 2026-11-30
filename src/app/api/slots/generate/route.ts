@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { bulkGenerateSlots } from '@/lib/storage';
 import { isValidBookingDate } from '@/lib/timezone';
+import { assertDateOpen, storeClosedResponse } from '@/lib/store-closures';
+import { isDate } from '@/lib/closure-dates';
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +23,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (isDate(date)) await assertDateOpen(date);
     if (!isValidBookingDate(date)) {
       return NextResponse.json(
         { success: false, error: 'Can only generate slots for Today or Tomorrow' },
@@ -38,6 +41,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, count: slots.length, slots });
   } catch (error: any) {
+    const closed = storeClosedResponse(error);
+    if (closed) return closed;
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to generate slots' },
       { status: 500 }

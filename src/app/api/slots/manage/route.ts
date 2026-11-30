@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { manageSlot } from '@/lib/storage';
 import { isValidBookingDate } from '@/lib/timezone';
+import { assertDateOpen, storeClosedResponse } from '@/lib/store-closures';
 
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
@@ -17,10 +18,13 @@ async function changeSlot(request: NextRequest) {
   }
 
   try {
+    await assertDateOpen(date);
     const conflict = await manageSlot(date, originalStart, deleting ? null : { start, end, capacity });
     if (conflict) return NextResponse.json({ success: false, error: conflict }, { status: 409 });
     return NextResponse.json({ success: true });
   } catch (error) {
+    const closed = storeClosedResponse(error);
+    if (closed) return closed;
     console.error('Slot change failed', error);
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'PGRST202') {
       return NextResponse.json({

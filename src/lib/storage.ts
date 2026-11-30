@@ -20,6 +20,7 @@ import {
   formatDateISO,
 } from './timezone';
 import { getDatabase } from './supabase';
+import { publicClosures, salonStatus } from './store-closures';
 
 const bookingSelect = 'id, booking_reference, customer_id, service_id, appointment_date, start_time, end_time, status, notes, created_at, updated_at, selected_services, customer:customers(*), service:services(*)';
 
@@ -1220,14 +1221,19 @@ export async function clearTodayIncome() {
 export async function getAdminAnalytics() {
   const { today, tomorrow } = getTwoAllowedDays();
   const client = getDatabase();
-  const [bookings, income] = await Promise.all([
+  const [bookings, income, total, closures, settings] = await Promise.all([
     getBookings(),
     client?.rpc('get_booking_income', { p_day: today.dateISO }),
+    client?.rpc('get_total_booking_income'),
+    publicClosures(today.dateISO),
+    getSettings(),
   ]);
   if (income?.error) {
     console.error('Failed to load booking income', income.error.code, income.error.message);
   }
   const localDB = client ? null : readLocalDB();
+  const totalIncome = client ? total?.error ? null : Number(total?.data ?? 0) :
+    localDB?.bookings.reduce((sum, booking) => sum + (booking.status === 'completed' ? booking.paid_amount ?? 0 : 0), 0) ?? 0;
   const totalCustomers = client
     ? (await client.from('customers').select('id', { head: true, count: 'exact' }).throwOnError()).count ?? 0
     : localDB?.customers.length ?? 0;
@@ -1257,6 +1263,8 @@ export async function getAdminAnalytics() {
 
   return {
     todayIncome,
+    totalIncome,
+    salonStatus: salonStatus(closures, settings),
     todayCount: todayBookings.length,
     tomorrowCount: tomorrowBookings.length,
     completedCount: completedBookings.length,
