@@ -27,7 +27,7 @@ function BookPageContent() {
   // Form State
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [notes, setNotes] = useState('');
@@ -57,9 +57,9 @@ function BookPageContent() {
         if (data.success && data.services) {
           setServices(data.services);
           if (preselectedServiceId && data.services.some((s: Service) => s.id === preselectedServiceId)) {
-            setSelectedServiceId(preselectedServiceId);
+            setSelectedServiceIds([preselectedServiceId]);
           } else if (data.services.length > 0) {
-            setSelectedServiceId(data.services[0].id);
+            setSelectedServiceIds([data.services[0].id]);
           }
         }
       } catch (err) {
@@ -99,11 +99,12 @@ function BookPageContent() {
     fetchSlots();
   }, [selectedDate]);
 
-  // Selected Service Object
-  const selectedService = useMemo(
-    () => services.find((s) => s.id === selectedServiceId),
-    [services, selectedServiceId]
+  const selectedServices = useMemo(
+    () => services.filter((service) => selectedServiceIds.includes(service.id)),
+    [services, selectedServiceIds]
   );
+  const totalPrice = selectedServices.reduce((total, service) => total + service.price, 0);
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration_minutes, 0);
 
   // Validate form before submission
   const validate = (): boolean => {
@@ -119,8 +120,8 @@ function BookPageContent() {
       errors.phone = 'Please enter a valid 10-digit mobile number';
     }
 
-    if (!selectedServiceId) {
-      errors.service = 'Please choose a salon service';
+    if (selectedServices.length === 0) {
+      errors.service = 'Please choose at least one salon service';
     }
 
     if (!selectedDate) {
@@ -154,7 +155,7 @@ function BookPageContent() {
         body: JSON.stringify({
           full_name: fullName.trim(),
           phone: phone.trim(),
-          service_id: selectedServiceId,
+          service_ids: selectedServices.map((service) => service.id),
           appointment_date: selectedDate,
           start_time: selectedTime,
           notes: notes.trim(),
@@ -309,10 +310,10 @@ function BookPageContent() {
               <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] flex items-center justify-center font-bold">
                 2
               </span>
-              Select Salon Service
+              Select Salon Services
             </h2>
             <span className="text-xs font-semibold text-brand-600">
-              {selectedService ? `₹${selectedService.price}` : ''}
+              {selectedServices.length > 0 ? `₹${totalPrice} · ${totalDuration} mins` : ''}
             </span>
           </div>
 
@@ -323,13 +324,16 @@ function BookPageContent() {
           ) : (
             <div className="grid grid-cols-1 gap-2.5">
               {services.map((service) => {
-                const isSelected = selectedServiceId === service.id;
+                const isSelected = selectedServiceIds.includes(service.id);
                 return (
                   <button
                     type="button"
                     key={service.id}
+                    aria-pressed={isSelected}
                     onClick={() => {
-                      setSelectedServiceId(service.id);
+                      setSelectedServiceIds((ids) => ids.includes(service.id)
+                        ? ids.filter((id) => id !== service.id)
+                        : [...ids, service.id]);
                       if (validationErrors.service) {
                         setValidationErrors((prev) => ({ ...prev, service: '' }));
                       }
@@ -601,10 +605,10 @@ function BookPageContent() {
 
       {/* STICKY BOTTOM SUBMISSION BAR */}
       <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white/95 backdrop-blur-md border-t border-purple-100 p-4 shadow-elevated z-40">
-        <div className="flex items-center justify-between mb-2 text-xs">
-          <div>
-            <span className="text-gray-500">Service: </span>
-            <strong className="text-brand-900">{selectedService?.name || 'None'}</strong>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2 text-xs">
+          <div className="w-full">
+            <span className="text-gray-500">Services: </span>
+            <strong className="text-brand-900">{selectedServices.map((service) => service.name).join(', ') || 'None'}</strong>
           </div>
           <div>
             <span className="text-gray-500">Time: </span>
@@ -613,7 +617,7 @@ function BookPageContent() {
             </strong>
           </div>
           <div className="font-extrabold text-brand-700 text-sm">
-            {selectedService ? `₹${selectedService.price}` : ''}
+            {selectedServices.length > 0 ? `₹${totalPrice} · ${totalDuration} mins` : ''}
           </div>
         </div>
 

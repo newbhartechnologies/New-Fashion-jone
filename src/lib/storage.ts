@@ -21,7 +21,7 @@ import {
 } from './timezone';
 import { getDatabase } from './supabase';
 
-const bookingSelect = 'id, booking_reference, customer_id, service_id, appointment_date, start_time, end_time, status, notes, created_at, updated_at, customer:customers(*), service:services(*)';
+const bookingSelect = 'id, booking_reference, customer_id, service_id, appointment_date, start_time, end_time, status, notes, created_at, updated_at, selected_services, customer:customers(*), service:services(*)';
 
 function getLocalDataFile() {
   const file = process.env.SALON_LOCAL_DATA_FILE;
@@ -645,19 +645,44 @@ export async function copyTodaySlotsToTomorrow(): Promise<boolean> {
 // BOOKING ATOMIC SUBMISSION & CONCURRENCY CONTROL
 // ----------------------------------------------------------------------
 
+function withSelectedServices(booking: Booking): Booking;
+function withSelectedServices(booking: Booking | null): Booking | null;
+function withSelectedServices(booking: Booking | null): Booking | null {
+  const services = booking?.selected_services;
+  if (!booking || !services?.length) return booking;
+
+  return {
+    ...booking,
+    service: {
+      ...services[0],
+      name: services.map((service) => service.name).join(', '),
+      price: services.reduce((total, service) => total + service.price, 0),
+      duration_minutes: services.reduce((total, service) => total + service.duration_minutes, 0),
+    },
+  };
+}
+
 export async function bookAppointment(request: BookingRequest): Promise<{
   booking: Booking;
   cancellationToken: string;
 }> {
+  const serviceIds = request.service_ids ?? [request.service_id];
+  if (serviceIds.length === 0 || new Set(serviceIds).size !== serviceIds.length) {
+    throw new Error('INVALID_SERVICE: Select at least one salon service without duplicates.');
+  }
+
   const client = getDatabase();
   if (client) {
+    if (serviceIds.some((id) => !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))) {
+      throw new Error('INVALID_SERVICE: Selected salon service is unavailable.');
+    }
     await getSlotsForDate(request.appointment_date);
     const cancellationToken = generateToken();
     const reference = generateBookingReference();
     const { data } = await client.rpc('book_appointment_atomic', {
       p_full_name: request.full_name,
       p_phone: request.phone,
-      p_service_id: request.service_id,
+      p_service_ids: serviceIds,
       p_appointment_date: request.appointment_date,
       p_start_time: request.start_time,
       p_booking_ref: reference,
@@ -668,13 +693,14 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       id: data.booking_id,
       booking_reference: reference,
       customer_id: data.customer_id,
-      service_id: request.service_id,
+      service_id: serviceIds[0],
+      selected_services: data.selected_services,
       appointment_date: data.appointment_date,
       start_time: data.start_time,
       end_time: data.end_time,
       status: 'confirmed',
     };
-    return { booking, cancellationToken };
+    return { booking: withSelectedServices(booking), cancellationToken };
   }
   const release = await acquireLock();
   try {
@@ -695,16 +721,34 @@ export async function bookAppointment(request: BookingRequest): Promise<{
     const db = readLocalDB();
 
     // 3. Verify service exists and active
-    const service = db.services.find((s) => s.id === request.service_id && s.is_active);
-    if (!service) {
-      throw new Error('INVALID_SERVICE: Selected salon service is inactive or not found.');
+    const services = serviceIds.map((id) => {
+      const service = db.services.find((s) => s.id === id && s.is_active);
+      if (!service) {
+        throw new Error('INVALID_SERVICE: Selected salon service is inactive or not found.');
+      }
+      return service;
+    });
+    const duration = services.reduce((total, service) => total + service.duration_minutes, 0);
+    const [hour, minute] = request.start_time.split(':').map(Number);
+    const endMinutes = hour * 60 + minute + duration;
+    if (endMinutes >= 24 * 60) {
+      throw new Error('INVALID_SLOT: The services must finish on the appointment date.');
+    }
+    const endHour = String(Math.floor(endMinutes / 60)).padStart(2, '0');
+    const endMinute = String(endMinutes % 60).padStart(2, '0');
+    const computedEndTime = `${endHour}:${endMinute}`;
+    const startTime = request.start_time.slice(0, 5);
+    if (services.length > 1 && computedEndTime > db.settings.closing_time.slice(0, 5)) {
+      throw new Error('INVALID_SLOT: The selected services would run past closing time.');
     }
 
     // 4. Verify slot is not blocked
     const isBlocked = db.blockedSlots.some(
       (b) =>
         b.slot_date === request.appointment_date &&
-        b.start_time.slice(0, 5) === request.start_time.slice(0, 5)
+        (services.length > 1
+          ? startTime < b.end_time.slice(0, 5) && computedEndTime > b.start_time.slice(0, 5)
+          : b.start_time.slice(0, 5) === startTime)
     );
     if (isBlocked) {
       throw new Error('SLOT_BLOCKED: This appointment slot is currently blocked by the salon.');
@@ -714,8 +758,7 @@ export async function bookAppointment(request: BookingRequest): Promise<{
     const isBreak = db.breakTimes.some((br) => {
       if (!br.is_active) return false;
       if (br.slot_date && br.slot_date !== request.appointment_date) return false;
-      const reqStart = request.start_time.slice(0, 5);
-      return reqStart >= br.start_time.slice(0, 5) && reqStart < br.end_time.slice(0, 5);
+      return startTime < br.end_time.slice(0, 5) && computedEndTime > br.start_time.slice(0, 5);
     });
     if (isBreak) {
       throw new Error('SLOT_IN_BREAK: Selected slot falls inside salon break time.');
@@ -777,18 +820,12 @@ export async function bookAppointment(request: BookingRequest): Promise<{
     const cancellationToken = generateToken();
     const tokenHash = hashToken(cancellationToken);
 
-    // Calculate end time based on service duration
-    const [h, m] = request.start_time.split(':').map(Number);
-    const endMinutes = h * 60 + (m || 0) + (service.duration_minutes || 30);
-    const endH = Math.floor(endMinutes / 60);
-    const endM = endMinutes % 60;
-    const computedEndTime = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
-
     const newBooking: Booking = {
       id: `bk_${Date.now()}`,
       booking_reference: bookingRef,
       customer_id: customer.id,
-      service_id: service.id,
+      service_id: services[0].id,
+      selected_services: services.length > 1 ? services : null,
       appointment_date: request.appointment_date,
       start_time: request.start_time.slice(0, 5),
       end_time: computedEndTime,
@@ -798,14 +835,14 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       customer,
-      service,
+      service: services[0],
     };
 
     db.bookings.push(newBooking);
     writeLocalDB(db);
 
     return {
-      booking: newBooking,
+      booking: withSelectedServices(newBooking),
       cancellationToken,
     };
   } finally {
@@ -833,7 +870,7 @@ export async function getBookings(params?: {
     for (let offset = 0; ; offset += 500) {
       const { data } = await query.range(offset, offset + 499).throwOnError();
       if (!data?.length) break;
-      list.push(...data as unknown as Booking[]);
+      list.push(...(data as unknown as Booking[]).map((booking) => withSelectedServices(booking)));
       if (data.length < 500) break;
     }
   } else {
@@ -841,7 +878,7 @@ export async function getBookings(params?: {
     list = db.bookings.map((b) => {
       const customer = db.customers.find((c) => c.id === b.customer_id);
       const service = db.services.find((s) => s.id === b.service_id);
-      return { ...b, customer, service };
+      return withSelectedServices({ ...b, customer, service });
     });
   }
 
@@ -875,7 +912,7 @@ export async function getBookings(params?: {
 
 export async function getBookingByReference(reference: string): Promise<Booking | null> {
   const client = getDatabase();
-  if (client) return (await client.from('bookings').select(bookingSelect).eq('booking_reference', reference.trim().toUpperCase()).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data;
+  if (client) return withSelectedServices((await client.from('bookings').select(bookingSelect).eq('booking_reference', reference.trim().toUpperCase()).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
   const db = readLocalDB();
   const booking = db.bookings.find(
     (b) => b.booking_reference.toUpperCase() === reference.trim().toUpperCase()
@@ -884,12 +921,12 @@ export async function getBookingByReference(reference: string): Promise<Booking 
 
   const customer = db.customers.find((c) => c.id === booking.customer_id);
   const service = db.services.find((s) => s.id === booking.service_id);
-  return { ...booking, customer, service };
+  return withSelectedServices({ ...booking, customer, service });
 }
 
 export async function getBookingByCancelToken(token: string): Promise<Booking | null> {
   const client = getDatabase();
-  if (client) return (await client.from('bookings').select(bookingSelect).eq('cancellation_token_hash', hashToken(token)).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data;
+  if (client) return withSelectedServices((await client.from('bookings').select(bookingSelect).eq('cancellation_token_hash', hashToken(token)).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
   const tokenHash = hashToken(token);
   const db = readLocalDB();
   const booking = db.bookings.find((b) => b.cancellation_token_hash === tokenHash);
@@ -897,7 +934,7 @@ export async function getBookingByCancelToken(token: string): Promise<Booking | 
 
   const customer = db.customers.find((c) => c.id === booking.customer_id);
   const service = db.services.find((s) => s.id === booking.service_id);
-  return { ...booking, customer, service };
+  return withSelectedServices({ ...booking, customer, service });
 }
 
 export async function cancelBookingWithToken(token: string): Promise<boolean> {
@@ -935,7 +972,7 @@ export async function updateBookingStatus(
   const client = getDatabase();
   if (client) {
     const query = client.from('bookings').update({ status }).eq('id', bookingId);
-    return (await query.select(bookingSelect).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data;
+    return withSelectedServices((await query.select(bookingSelect).maybeSingle().overrideTypes<Booking, { merge: false }>().throwOnError()).data);
   }
   const release = await acquireLock();
   try {
@@ -949,7 +986,7 @@ export async function updateBookingStatus(
 
     const customer = db.customers.find((c) => c.id === booking.customer_id);
     const service = db.services.find((s) => s.id === booking.service_id);
-    return { ...booking, customer, service };
+    return withSelectedServices({ ...booking, customer, service });
   } finally {
     release();
   }
@@ -1005,7 +1042,7 @@ export async function getCustomerDetails(customerId: string): Promise<{
     const { data: customer } = await client.from('customers').select('*').eq('id', customerId).maybeSingle().throwOnError();
     if (!customer) return null;
     const { data: bookings } = await client.from('bookings').select(bookingSelect).eq('customer_id', customerId).order('appointment_date', { ascending: false }).throwOnError();
-    return { customer, bookings: bookings as unknown as Booking[] };
+    return { customer, bookings: (bookings as unknown as Booking[]).map((booking) => withSelectedServices(booking)) };
   }
   const db = readLocalDB();
   const customer = db.customers.find((c) => c.id === customerId);
@@ -1013,7 +1050,7 @@ export async function getCustomerDetails(customerId: string): Promise<{
 
   const bookings = db.bookings
     .filter((b) => b.customer_id === customerId)
-    .map((b) => ({
+    .map((b) => withSelectedServices({
       ...b,
       service: db.services.find((s) => s.id === b.service_id),
     }))
@@ -1042,9 +1079,10 @@ export async function getAdminAnalytics() {
   // Service breakdown
   const serviceStats: Record<string, number> = {};
   for (const b of bookings) {
-    const s = b.service;
-    const sName = s?.name || 'Other';
-    serviceStats[sName] = (serviceStats[sName] || 0) + 1;
+    const names = b.selected_services?.map((service) => service.name) ?? [b.service?.name || 'Other'];
+    for (const name of names) {
+      serviceStats[name] = (serviceStats[name] || 0) + 1;
+    }
   }
 
   return {

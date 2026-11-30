@@ -143,12 +143,12 @@ export default async function HomePage() {
         <div className="bg-surface-bg rounded-xl border border-purple-100 p-4 space-y-2.5 text-xs text-gray-600">
           <div className="flex items-start gap-2.5">
             <MapPin className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
-            <span>Shop 12, Fashion Street, Near Central Plaza, Kolkata - 700001</span>
+            <span>N Station Rd, Agarpara, Panihati, West Bengal ,Kolkata - 700001</span>
           </div>
           <div className="flex items-center gap-2.5">
             <Phone className="w-4 h-4 text-brand-600 shrink-0" />
-            <a href="tel:+919876543210" className="hover:text-brand-700 font-medium">
-              +91 98765 43210
+            <a href="tel:+9182401998015" className="hover:text-brand-700 font-medium">
+              +91 82401998015
             </a>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-purple-100 text-[11px] text-gray-500">

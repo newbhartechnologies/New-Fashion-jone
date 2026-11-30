@@ -245,7 +245,7 @@ function BookingSuccessContent() {
           {/* Salon Address snippet */}
           <div className="pt-2 flex items-start gap-2 text-[11px] text-gray-500">
             <MapPin className="w-3.5 h-3.5 text-brand-600 shrink-0 mt-0.5" />
-            <span>Shop 12, Fashion Street, Near Central Plaza, Kolkata - 700001</span>
+            <span>N Station Rd, Agarpara, Panihati, West Bengal ,Kolkata - 700001</span>
           </div>
         </div>
       </div>

@@ -49,6 +49,7 @@ export interface Booking {
   notes?: string;
   created_at?: string;
   updated_at?: string;
+  selected_services?: Service[] | null;
   // Joined relation fields
   customer?: Customer;
   service?: Service;
@@ -91,15 +92,14 @@ export interface AdminProfile {
   role: string;
 }
 
-export interface BookingRequest {
+export type BookingRequest = {
   full_name: string;
   phone: string;
-  service_id: string;
   appointment_date: string; // YYYY-MM-DD
   start_time: string;
   end_time?: string;
   notes?: string;
-}
+} & ({ service_id: string; service_ids?: never } | { service_ids: string[]; service_id?: never });
 
 export interface SlotAvailabilitySummary {
   total: number;

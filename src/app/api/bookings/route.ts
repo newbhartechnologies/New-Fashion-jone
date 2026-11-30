@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { full_name, phone, service_id, appointment_date, start_time, notes } = body;
+    const { full_name, phone, service_id, service_ids, appointment_date, start_time, notes } = body;
 
     // 1. Validate full_name
     if (!full_name || typeof full_name !== 'string' || full_name.trim().length < 2) {
@@ -44,9 +44,12 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Validate service selection
-    if (typeof service_id !== 'string' || !service_id) {
+    const selectedIds = service_ids === undefined ? [service_id] : service_ids;
+    if (!Array.isArray(selectedIds) || selectedIds.length === 0 ||
+        selectedIds.some((id) => typeof id !== 'string' || !/^[\w-]+$/.test(id)) ||
+        new Set(selectedIds).size !== selectedIds.length) {
       return NextResponse.json(
-        { success: false, error: 'Please select a salon service.' },
+        { success: false, error: 'Please select at least one valid salon service.' },
         { status: 400 }
       );
     }
@@ -86,7 +89,7 @@ export async function POST(req: NextRequest) {
     const result = await bookAppointment({
       full_name: full_name.trim(),
       phone: cleanedPhone,
-      service_id,
+      service_ids: selectedIds,
       appointment_date,
       start_time,
       notes: typeof notes === 'string' ? notes.trim().slice(0, 1000) : undefined,
