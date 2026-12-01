@@ -117,6 +117,11 @@ body > div:has(> :is(.appointment-page, .confirmation-page)) {
   grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
 }
 
+.appointment-page .appointment-slot-available {
+  background: #e8f5eb;
+  color: #185c33;
+}
+
 .appointment-page .appointment-summary {
   margin-top: var(--booking-space);
   border-top: 2px solid var(--booking-accent);

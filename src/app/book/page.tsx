@@ -681,7 +681,7 @@ function BookPageContent() {
                 const isDisabled = slot.is_expired || slot.is_blocked || slot.is_break || isFull;
 
                 let badgeLabel = 'Available';
-                let badgeClass = 'text-[color:var(--booking-muted-foreground)] bg-[var(--booking-muted)]';
+                let badgeClass = 'appointment-slot-available';
 
                 if (slot.is_expired) {
                   badgeLabel = 'Passed';
@@ -721,7 +721,7 @@ function BookPageContent() {
                     <span className={isFull ? "text-xs font-bold line-through" : "text-xs font-bold"}>{formatTime12h(slot.start_time)}</span>
                     <span
                       className={`text-[10px] font-semibold mt-1 px-1.5 py-0.5 rounded ${
-                        isSelected ? 'bg-[var(--booking-card)] text-[color:var(--booking-primary)]' : badgeClass
+                        badgeClass
                       }`}
                     >
                       {badgeLabel}

@@ -49,7 +49,7 @@ export default function BookingWindow({ today, tomorrow }: { today: string; tomo
         <h2>Book for Today &amp; Tomorrow Only</h2>
         <p>{availability?.dates ?? `${today} & ${tomorrow}`}</p>
       </div>
-      <p className="studio-availability" role="status">
+      <p className="studio-availability" data-available={count != null && count > 0} role="status">
         {count == null
           ? availability ? 'Live availability unavailable' : 'Checking availability…'
           : `${count} ${count === 1 ? 'slot' : 'slots'} available`}
