@@ -718,7 +718,7 @@ function BookPageContent() {
                           aria-invalid={Boolean(validationErrors.fullName)}
                           aria-describedby={validationErrors.fullName ? 'fullName-error' : undefined}
                           type="text"
-                          placeholder="e.g. Suman Sharma"
+                          placeholder="e.g. Suman Pramanik"
                           value={fullName}
                           onChange={(e) => {
                             setFullName(e.target.value);
