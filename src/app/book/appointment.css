@@ -119,7 +119,9 @@
 .wizard-dismiss { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
 .wizard-service[data-photo='haircut'] { --wizard-service-image: url('/salon/haircut.webp'); }
 .wizard-service[data-photo='beard'] { --wizard-service-image: url('/salon/beard.webp'); }
-.wizard-service[data-photo='facial'] { --wizard-service-image: url('/salon/facial.webp'); }
+.wizard-service[data-photo='layered-haircut'] { --wizard-service-image: url('/salon/layered-haircut.webp'); }
+.wizard-service[data-photo='blowout'] { --wizard-service-image: url('/salon/blowout.webp'); }
+.wizard-service[data-photo='warm-towel-facial'] { --wizard-service-image: url('/salon/warm-towel-facial.webp'); }
 .wizard-service[data-photo='salon-chair'] { --wizard-service-image: url('/salon/salon-chair.webp'); }
 .wizard-service-copy { position: relative; isolation: isolate; overflow: hidden; }
 .wizard-service-copy::before {
@@ -129,6 +131,10 @@
   z-index: -1;
   opacity: 0;
   background: linear-gradient(to right, var(--booking-muted) 25%, transparent), var(--wizard-service-image) center 64% / cover;
+}
+.wizard-service[data-photo='unisex-haircut'] .wizard-service-copy::before {
+  background: url('/salon/haircut.webp') left center / 50% auto no-repeat,
+    url('/salon/layered-haircut.webp') right center / 50% auto no-repeat;
 }
 .wizard-service[data-selected='true'] .wizard-service-copy::before { opacity: .13; }
 

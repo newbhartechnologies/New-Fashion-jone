@@ -5,9 +5,10 @@ import { Pause, Play, Scissors } from 'lucide-react';
 import { bindHomeMotion } from './home-motion';
 
 const slides = [
-  { src: '/studio-detail.webp', label: 'Haircut', width: 520, height: 780 },
+  { src: '/salon/layered-haircut.webp', label: 'Layered haircut', width: 460, height: 460 },
+  { src: '/studio-detail.webp', label: 'Short haircut', width: 520, height: 780 },
   { src: '/salon/beard.webp', label: 'Beard trim', width: 460, height: 460 },
-  { src: '/salon/facial.webp', label: 'Facial treatment', width: 460, height: 460 },
+  { src: '/salon/warm-towel-facial.webp', label: 'Facial treatment', width: 460, height: 460 },
 ];
 
 export default function HeroMontage() {

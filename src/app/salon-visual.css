@@ -9,6 +9,12 @@
   color: #efbc7f;
 }
 
+.salon-photo-pair {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+}
+
 .salon-photo img {
   display: block;
   width: 100%;
