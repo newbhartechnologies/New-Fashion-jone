@@ -40,7 +40,7 @@ export default async function HomePage() {
           <div className="cinema-ambient" aria-hidden="true"><span /><span /><span /></div>
           <div className="home-hero-copy">
             <p className="home-kicker">Haircuts · Beard trims · Facials</p>
-            <h1><span>A fresh cut.</span><br /><em>A sharper you.</em></h1>
+            <h1><span>Your style.</span><br /><em>Your signature.</em></h1>
             <p className="home-intro">Pick your service, choose a time, and we’ll have a chair ready for you in Agarpara.</p>
             <div className="home-hero-actions">
               <Link href="/book" className="home-button">Book an appointment <ArrowUpRight size={18} aria-hidden="true" /></Link>
