@@ -43,3 +43,246 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-brand-400;
 }
+
+html:has(.salon-admin),
+body:has(.salon-admin) {
+  overflow-x: clip;
+}
+
+body > div:has(> .salon-admin) {
+  max-width: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.salon-admin {
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.admin-main {
+  width: min(100%, 78rem);
+  margin-inline: auto;
+}
+
+.admin-main:has(.admin-login) { padding-bottom: 0; }
+
+.admin-main header {
+  gap: .75rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-color: var(--line);
+}
+
+.admin-main header:not(.admin-dashboard-header) { background: var(--card); }
+
+.admin-main header h1,
+.admin-login h1 {
+  font: 600 clamp(1.65rem, 4vw, 2.65rem)/1.14 var(--display);
+  letter-spacing: -.025em;
+}
+
+.admin-main h2,
+.admin-main dialog h2,
+.admin-main .admin-dialog-panel h3 {
+  font-family: var(--display);
+}
+
+.admin-main header + div {
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.admin-main .bg-white.border-brand-100,
+.admin-main .admin-dialog-panel,
+.admin-main dialog {
+  border-color: var(--line);
+}
+
+.admin-main .bg-white.hover\:border-brand-200:hover {
+  border-color: var(--brass);
+}
+
+.admin-main :is(input, select, textarea).border {
+  border-color: var(--line);
+}
+
+.admin-main :is(input, select, textarea):focus {
+  border-color: var(--accent-text);
+}
+
+.admin-main :is(header, .admin-login) p {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.admin-main .admin-dashboard-header p {
+  font-size: inherit;
+}
+
+.admin-main .admin-closure-calendar [aria-label="Calendar legend"] span {
+  padding: .2rem .5rem;
+}
+
+.admin-main .admin-closure-calendar .grid-cols-7 button {
+  min-height: 2.75rem;
+}
+
+.admin-main .bg-white.shadow-sm,
+.admin-main .bg-white.shadow-soft {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.admin-dashboard-header,
+.admin-login-mark {
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.admin-dashboard-header .text-brand-200,
+.admin-dashboard-header .text-brand-100,
+.admin-login-mark svg { color: var(--cream); }
+
+.admin-metrics > div {
+  min-width: 0;
+  padding: clamp(.75rem, 2.5vw, 1.35rem);
+}
+
+.admin-metrics .text-2xl,
+.admin-dashboard-content strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-metrics .text-2xl {
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+
+.admin-revenue {
+  border-color: var(--line);
+  background: var(--cream);
+}
+
+.admin-revenue [aria-live] {
+  color: var(--ink);
+  font-family: var(--display);
+}
+
+.admin-nav {
+  position: fixed;
+  inset: auto 0 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+.admin-nav-link {
+  color: var(--muted);
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.admin-nav-link:hover,
+.admin-nav-active {
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.admin-nav-active svg { color: var(--accent-text); }
+
+.admin-main :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+.admin-main :is(input:not([type=checkbox]):not([type=radio]), select) { min-height: 2.75rem; }
+.admin-main :is(button, a, input, select, textarea):focus-visible,
+.admin-nav-link:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.admin-main button:not(:disabled):active,
+.admin-nav-link:active { transform: scale(.98); }
+
+.admin-main .admin-dialog-panel,
+.admin-main dialog {
+  max-height: min(90dvh, calc(100dvh - 1.5rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-width: 1px;
+  background: var(--card);
+}
+
+.admin-main :is([role=status], [role=alert]) {
+  border: 1px solid currentColor;
+}
+
+@media (min-width: 64rem) {
+  .salon-admin:has(.admin-nav) {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .salon-admin:has(.admin-nav) .admin-main { grid-column: 2; grid-row: 1; padding-bottom: 2rem; }
+
+  .admin-nav {
+    position: sticky;
+    top: 0;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 100dvh;
+    align-self: start;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    padding: 1.5rem .75rem;
+  }
+
+  .admin-nav-items { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 0; }
+  .admin-nav-link { flex-direction: row; justify-content: flex-start; gap: .75rem; padding-inline: .75rem; }
+  .admin-nav-link span { font-size: .875rem; }
+}
+
+@media (min-width: 80rem) {
+  .admin-closures {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .admin-closures > :not(.admin-closure-calendar) { grid-column: 2; }
+  .admin-closures > .admin-closure-calendar { grid-area: 1 / 1 / span 5; }
+}
+
+@keyframes salon-rise {
+  from { opacity: 0; transform: translateY(.35rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes salon-dialog-enter {
+  from { opacity: 0; transform: scale(.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-hero > .studio-container,
+  .admin-main header > *,
+  .admin-login > *,
+  .admin-main :is([role=status], [role=alert]),
+  .admin-metrics > div { animation: salon-rise 240ms ease-out both; }
+  .admin-metrics > :nth-child(2) { animation-delay: 40ms; }
+  .admin-metrics > :nth-child(3) { animation-delay: 80ms; }
+  .admin-metrics > :nth-child(4) { animation-delay: 120ms; }
+  .admin-metrics > :nth-child(5) { animation-delay: 160ms; }
+  .admin-main :is(.admin-dialog-panel, dialog[open]) { animation: salon-dialog-enter 180ms ease-out both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salon-admin *,
+  .studio :is(.studio-card, .studio-button) {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+
+  .studio-card:hover { transform: none; }
+}
+
+@media print {
+  .salon-admin:has(.admin-nav) { display: block; }
+  .admin-nav { display: none; }
+}

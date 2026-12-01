@@ -325,7 +325,7 @@ export default function AdminSlotsPage() {
 
       <div className="px-5 pt-4 space-y-5">
         {/* Slot Overview Counter Cards */}
-        <section className="grid grid-cols-4 gap-2">
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="bg-white border border-brand-100 rounded-2xl p-2.5 text-center shadow-sm">
             <span className="text-[10px] font-semibold text-gray-500 block">Total</span>
             <span className="text-lg font-black text-gray-900">{summary.total}</span>
@@ -547,7 +547,7 @@ export default function AdminSlotsPage() {
       {/* SLOT DETAIL & ACTION BOTTOM SHEET */}
       {selectedSlotDetails && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end justify-center p-3 animate-fadeIn">
-          <div className="bg-white rounded-3xl p-5 max-w-sm w-full max-h-[90dvh] overflow-y-auto space-y-4 shadow-elevated">
+          <div className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6">
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <div>
                 <h3 className="font-black text-base text-brand-900">
@@ -712,7 +712,7 @@ export default function AdminSlotsPage() {
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
           <form
             onSubmit={handleGenerateSlots}
-            className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated"
+            className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6"
           >
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">Generate Slots</h3>
@@ -822,7 +822,7 @@ export default function AdminSlotsPage() {
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
           <form
             onSubmit={handleAddBreak}
-            className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated"
+            className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6"
           >
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">Configure Break Time</h3>

@@ -50,28 +50,26 @@ export default function AdminBottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white border-t border-brand-100 shadow-[0_-4px_20px_rgba(30,49,83,0.06)] z-40 bottom-nav-safe">
-      <div className="grid grid-cols-5 py-2 px-1">
+    <nav aria-label="Admin navigation" className="admin-nav bottom-nav-safe z-40">
+      <div className="admin-nav-items grid grid-cols-5 gap-1 p-2">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center py-1 transition-all min-h-[44px] ${
+              className={`admin-nav-link flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl py-1 ${
                 item.isActive
-                  ? 'text-brand-600 font-bold scale-105'
-                  : 'text-gray-400 hover:text-gray-600 font-medium'
+                  ? 'admin-nav-active font-bold'
+                  : 'font-medium'
               }`}
             >
               <div
-                className={`w-7 h-7 rounded-xl flex items-center justify-center transition-colors ${
-                  item.isActive ? 'bg-peach text-brand-900' : 'text-gray-500'
-                }`}
+                className="flex size-7 shrink-0 items-center justify-center"
               >
                 <Icon className="w-5 h-5" />
               </div>
-              <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
+              <span className="text-[11px]">{item.label}</span>
             </Link>
           );
         })}

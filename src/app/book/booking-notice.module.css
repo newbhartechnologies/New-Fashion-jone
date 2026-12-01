@@ -6,14 +6,14 @@
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid #fecaca;
-  border-radius: 1.5rem;
-  background: #fef2f2;
-  box-shadow: 0 24px 64px rgb(28 15 37 / 24%);
+  border: 1px solid var(--booking-border);
+  border-top: 3px solid var(--booking-accent);
+  border-radius: 1rem;
+  background: var(--booking-card);
+  color: var(--booking-foreground);
 }
 
 .dialog::backdrop {
-  background: rgb(20 12 28 / 55%);
   backdrop-filter: blur(4px);
 }
 

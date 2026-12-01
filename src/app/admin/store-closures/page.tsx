@@ -235,7 +235,7 @@ export default function StoreClosuresPage() {
         <h1 className="text-xl font-black">Store Closures</h1>
         <p className="text-xs text-gray-600">Manage salon holidays and temporary closing dates.</p>
       </header>
-      <div className="space-y-4 px-4 pt-4 sm:px-5">
+      <div className="admin-closures grid gap-4 px-4 pt-4 sm:px-5">
         {message && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{message}</p>}
         {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}{' '}
           <button className="underline" onClick={() => { setError(''); void load(); }}>Refresh</button></div>}
@@ -252,7 +252,7 @@ export default function StoreClosuresPage() {
           </dl>
         </section> : loading && <div aria-label="Loading salon status" className="h-32 animate-pulse rounded-2xl bg-brand-100" />}
 
-        <section ref={form} className={card}>
+        <section ref={form} className={card + ' admin-closure-calendar'}>
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-black">{editing ? 'Edit Closure' : 'Closing Date Calendar'}</h2>
             {editing && <button className={button} onClick={() => startEdit()}>Cancel edit</button>}

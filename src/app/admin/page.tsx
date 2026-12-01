@@ -133,7 +133,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="flex flex-col flex-1 pb-6">
       {/* Top Mobile Bar */}
-      <header className="bg-gradient-to-r from-brand-900 to-brand-700 text-white px-5 pt-6 pb-6 rounded-b-3xl shadow-soft">
+      <header className="admin-dashboard-header px-5 py-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <div className="flex items-center gap-1.5 text-brand-200 text-xs font-semibold">
@@ -172,7 +172,7 @@ export default function AdminDashboardPage() {
       </header>
 
       {/* Main Container */}
-      <div className="px-5 -mt-2 space-y-6">
+      <div className="admin-dashboard-content space-y-6 px-5 pt-5">
         {analytics?.salonStatus && <section className="space-y-2 rounded-2xl border border-brand-100 bg-white p-4 text-xs shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-black text-brand-900">
             <span className={'size-2.5 rounded-full ' + (analytics.salonStatus.open ? 'bg-green-600' : 'bg-red-600')} />
@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
           </div>
         </section>}
         {/* 2-Column Compact Analytics Grid */}
-        <section className="grid grid-cols-2 gap-3">
+        <section className="admin-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">
           {/* Today's Bookings */}
           <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
             <div className="flex items-center justify-between text-gray-500 mb-1">
@@ -242,14 +242,14 @@ export default function AdminDashboardPage() {
             </div>
             <span className="text-[10px] text-red-500 font-medium">Released slots</span>
           </div>
-          <div className="col-span-2 bg-white border border-brand-100 rounded-2xl p-4 shadow-sm">
+          <div className="admin-revenue col-span-full rounded-2xl border p-4">
             <div className="flex items-center justify-between text-gray-500 mb-1">
               <span className="text-[11px] font-semibold">Today&apos;s Income</span>
               <div className="w-6 h-6 rounded-lg bg-green-50 text-green-600 flex items-center justify-center">
                 <IndianRupee className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-2xl font-black text-green-700" aria-live="polite">
                 {analytics?.todayISO === incomeDay && analytics.todayIncome === null
                   ? 'Unavailable'
@@ -331,7 +331,7 @@ export default function AdminDashboardPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid gap-3 lg:grid-cols-2">
               {displayedList.map((booking) => {
                 const isItemUpdating = isUpdating === booking.id;
                 const statusColors = {
@@ -444,16 +444,16 @@ export default function AdminDashboardPage() {
         {/* Service Popularity Breakdown */}
         {analytics?.serviceStats && Object.keys(analytics.serviceStats).length > 0 && (
           <section className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm space-y-3">
-            <h3 className="text-xs font-bold text-brand-900 flex items-center gap-1.5">
+            <h3 className="flex items-center gap-2 font-semibold text-brand-900">
               <TrendingUp className="w-4 h-4 text-brand-600" />
               Service Demand
             </h3>
             <div className="space-y-2">
               {Object.entries(analytics.serviceStats).map(([serviceName, count]: [string, any]) => (
-                <div key={serviceName} className="flex items-center justify-between text-xs">
+                <div key={serviceName} className="grid grid-cols-[minmax(0,1fr)_minmax(6rem,40%)] items-center gap-3 text-xs">
                   <span className="text-gray-600 font-medium">{serviceName}</span>
                   <div className="flex items-center gap-2">
-                    <div className="w-24 bg-brand-50 rounded-full h-2 overflow-hidden">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-brand-50">
                       <div
                         className="bg-brand-600 h-full rounded-full"
                         style={{

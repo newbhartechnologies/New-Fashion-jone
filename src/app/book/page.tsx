@@ -22,6 +22,7 @@ import {
 import { Service, TimeSlot } from '@/types';
 import { formatTime12h, isValidIndianPhone } from '@/lib/timezone';
 import { SLOT_CONFLICT_MESSAGE } from '@/lib/booking-conflict';
+import '../../styles.css';
 import styles from './booking-notice.module.css';
 
 function BookPageContent() {
@@ -281,23 +282,23 @@ function BookPageContent() {
   };
 
   return (
-    <div className="flex flex-col flex-1 pb-32">
+    <div className="booking-shell appointment-page flex flex-1 flex-col">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-gradient-to-r from-brand-300 to-lavender backdrop-blur-md px-5 py-4 border-b border-brand-100 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <header className="appointment-header booking-enter">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
-            className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center hover:bg-brand-100 active:scale-95 transition-all"
+            className="w-11 h-11 shrink-0 rounded-full border border-[color:var(--booking-border)] bg-[var(--booking-muted)] text-[color:var(--booking-primary)] flex items-center justify-center hover:bg-[var(--booking-muted)] active:scale-95 transition-all"
             aria-label="Back to Home"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-base font-bold text-brand-900 leading-tight">Book Appointment</h1>
-            <p className="text-xs text-gray-500">New Fashion jone Salon</p>
+            <h1 className="booking-title">Book Appointment</h1>
+            <p className="booking-label mt-2">New Fashion jone Salon</p>
           </div>
         </div>
-        <div className="flex items-center gap-1 text-[11px] font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200/60">
+        <div className="booking-label flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--booking-border)] bg-[var(--booking-muted)] px-3 py-2">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Instant Confirmed</span>
         </div>
@@ -305,8 +306,8 @@ function BookPageContent() {
 
       {/* Global Error Alert */}
       {errorMessage && (
-        <div className="mx-5 mt-4 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-xs text-red-700 animate-fadeIn">
-          <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+        <div className="booking-alert booking-enter flex items-start gap-3">
+          <AlertCircle className="w-4 h-4 text-[color:var(--booking-destructive)] shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">Booking error</p>
             <p className="mt-0.5 whitespace-pre-wrap break-words">{errorMessage}</p>
@@ -316,7 +317,7 @@ function BookPageContent() {
 
       <dialog
         ref={conflictDialog}
-        className={styles.dialog}
+        className={styles.dialog + " booking-conflict"}
         role="alertdialog"
         aria-labelledby="slot-conflict-title"
         aria-describedby="slot-conflict-message"
@@ -330,49 +331,49 @@ function BookPageContent() {
             type="button"
             aria-label="Close booking notice"
             onClick={() => dismissSlotConflict()}
-            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-red-700 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700"
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--booking-destructive)] transition-colors hover:bg-[var(--booking-danger-surface)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--booking-destructive)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--booking-danger-surface)] text-[color:var(--booking-destructive)]">
             <AlertCircle className="h-7 w-7" aria-hidden="true" />
           </span>
-          <h2 id="slot-conflict-title" className="mt-4 text-xl font-extrabold text-brand-900">Booking Notice</h2>
-          <p id="slot-conflict-message" className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-red-900">
+          <h2 id="slot-conflict-title" className="booking-title mt-4">Booking Notice</h2>
+          <p id="slot-conflict-message" className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[color:var(--booking-destructive)]">
             {SLOT_CONFLICT_MESSAGE}
           </p>
           <button
             ref={chooseSlotButton}
             type="button"
             onClick={() => dismissSlotConflict(true)}
-            className="mt-6 min-h-11 w-full rounded-xl bg-brand-800 px-5 py-3 text-sm font-bold text-white shadow-soft transition-colors hover:bg-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 sm:w-auto"
+            className="booking-action booking-primary mt-6 w-full sm:w-auto"
           >
             Choose Another Slot
           </button>
         </div>
       </dialog>
 
-      <form onSubmit={handleSubmit} className="px-5 pt-4 space-y-6">
+      <form onSubmit={handleSubmit} className="appointment-form">
         {/* STEP 1: Customer Details */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-brand-900 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] flex items-center justify-center font-bold">
+        <section className="booking-panel booking-enter space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="booking-heading flex items-center gap-2">
+              <span className="booking-step">
                 1
               </span>
               Your Contact Details
             </h2>
-            <span className="text-[11px] text-gray-500">No login required</span>
+            <span className="text-[11px] text-[color:var(--booking-muted-foreground)]">No login required</span>
           </div>
 
-          <div className="bg-white border border-brand-100 rounded-2xl p-4 shadow-sm space-y-3.5">
+          <div className="grid gap-4">
             {/* Full Name */}
             <div>
-              <label htmlFor="fullName" className="block text-xs font-semibold text-gray-700 mb-1">
-                Full Name <span className="text-red-500">*</span>
+              <label htmlFor="fullName" className="booking-label mb-2 block">
+                Full Name <span className="text-[color:var(--booking-destructive)]">*</span>
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[color:var(--booking-muted-foreground)]">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -386,23 +387,23 @@ function BookPageContent() {
                       setValidationErrors((prev) => ({ ...prev, fullName: '' }));
                     }
                   }}
-                  className={`w-full pl-9 pr-3 py-2.5 bg-brand-50/40 border ${
-                    validationErrors.fullName ? 'border-red-400 focus:ring-red-200' : 'border-brand-200/80 focus:border-brand-600 focus:ring-brand-100'
-                  } rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all`}
+                  className={`booking-input min-w-0 w-full pl-9 pr-3 py-2.5 bg-[var(--booking-muted)] border ${
+                    validationErrors.fullName ? 'border-[color:var(--booking-destructive)] focus:ring-[color:var(--booking-destructive)]' : 'border-[color:var(--booking-border)] focus:border-[color:var(--booking-primary)] focus:ring-[color:var(--booking-muted)]'
+                  } rounded-xl text-sm text-[color:var(--booking-foreground)] placeholder-[color:var(--booking-muted-foreground)] focus:outline-none focus:ring-2 transition-all`}
                 />
               </div>
               {validationErrors.fullName && (
-                <p className="text-[11px] text-red-500 mt-1 font-medium">{validationErrors.fullName}</p>
+                <p className="text-xs text-[color:var(--booking-destructive)] mt-1 font-medium">{validationErrors.fullName}</p>
               )}
             </div>
 
             {/* Mobile Number */}
             <div>
-              <label htmlFor="phone" className="block text-xs font-semibold text-gray-700 mb-1">
-                Mobile Number <span className="text-red-500">*</span>
+              <label htmlFor="phone" className="booking-label mb-2 block">
+                Mobile Number <span className="text-[color:var(--booking-destructive)]">*</span>
               </label>
               <div className="relative flex">
-                <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-brand-200/80 bg-brand-50 text-gray-600 text-xs font-semibold">
+                <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-[color:var(--booking-border)] bg-[var(--booking-muted)] text-[color:var(--booking-muted-foreground)] text-xs font-semibold">
                   +91
                 </span>
                 <input
@@ -418,36 +419,36 @@ function BookPageContent() {
                       setValidationErrors((prev) => ({ ...prev, phone: '' }));
                     }
                   }}
-                  className={`w-full px-3 py-2.5 bg-brand-50/40 border ${
-                    validationErrors.phone ? 'border-red-400 focus:ring-red-200' : 'border-brand-200/80 focus:border-brand-600 focus:ring-brand-100'
-                  } rounded-r-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all`}
+                  className={`booking-input min-w-0 w-full px-3 py-2.5 bg-[var(--booking-muted)] border ${
+                    validationErrors.phone ? 'border-[color:var(--booking-destructive)] focus:ring-[color:var(--booking-destructive)]' : 'border-[color:var(--booking-border)] focus:border-[color:var(--booking-primary)] focus:ring-[color:var(--booking-muted)]'
+                  } rounded-r-xl text-sm text-[color:var(--booking-foreground)] placeholder-[color:var(--booking-muted-foreground)] focus:outline-none focus:ring-2 transition-all`}
                 />
               </div>
               {validationErrors.phone ? (
-                <p className="text-[11px] text-red-500 mt-1 font-medium">{validationErrors.phone}</p>
+                <p className="text-xs text-[color:var(--booking-destructive)] mt-1 font-medium">{validationErrors.phone}</p>
               ) : (
-                <p className="text-[10px] text-gray-500 mt-1">We will send confirmation and call only for your appointment.</p>
+                <p className="text-xs text-[color:var(--booking-muted-foreground)] mt-1">We will send confirmation and call only for your appointment.</p>
               )}
             </div>
           </div>
         </section>
 
         {/* STEP 2: Service Selection */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-brand-900 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] flex items-center justify-center font-bold">
+        <section className="booking-panel booking-enter space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="booking-heading flex items-center gap-2">
+              <span className="booking-step">
                 2
               </span>
               Select Salon Services
             </h2>
-            <span className="text-xs font-semibold text-brand-600">
+            <span className="text-xs font-semibold text-[color:var(--booking-primary)]">
               {selectedServices.length > 0 ? `₹${totalPrice} · ${totalDuration} mins` : ''}
             </span>
           </div>
 
           {isLoadingServices ? (
-            <div className="py-6 flex items-center justify-center text-brand-600">
+            <div className="py-6 flex items-center justify-center text-[color:var(--booking-primary)]">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
           ) : (
@@ -467,16 +468,16 @@ function BookPageContent() {
                         setValidationErrors((prev) => ({ ...prev, service: '' }));
                       }
                     }}
-                    className={`text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between ${
+                    className={`booking-choice gap-2 text-left p-3 rounded-xl border flex items-center justify-between ${
                       isSelected
-                        ? 'bg-brand-50/80 border-brand-600 shadow-soft ring-1 ring-brand-600'
-                        : 'bg-white border-brand-100 hover:border-brand-200'
+                        ? 'booking-selected'
+                        : 'bg-[var(--booking-card)] border-[color:var(--booking-border)] hover:border-[color:var(--booking-border)]'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          isSelected ? 'bg-brand-600 text-white' : 'bg-brand-50 text-brand-600'
+                          isSelected ? 'bg-[var(--booking-primary)] text-[color:var(--booking-primary-foreground)]' : 'bg-[var(--booking-muted)] text-[color:var(--booking-primary)]'
                         }`}
                       >
                         {service.name.toLowerCase().includes('beard') ? (
@@ -486,18 +487,18 @@ function BookPageContent() {
                         )}
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-sm text-brand-900">{service.name}</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-bold text-sm text-[color:var(--booking-foreground)]">{service.name}</h3>
                           {isSelected && (
-                            <span className="text-[10px] font-bold bg-brand-600 text-white px-2 py-0.5 rounded-full">
+                            <span className="text-[10px] font-bold bg-[var(--booking-primary)] text-[color:var(--booking-primary-foreground)] px-2 py-0.5 rounded-full">
                               Selected
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">{service.description}</p>
-                        <div className="flex items-center gap-2 mt-1.5 text-xs text-gray-600 font-medium">
+                        <p className="text-xs text-[color:var(--booking-muted-foreground)] mt-0.5">{service.description}</p>
+                        <div className="flex items-center gap-2 mt-1.5 text-xs text-[color:var(--booking-muted-foreground)] font-medium">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-brand-500" />
+                            <Clock className="w-3.5 h-3.5 text-[color:var(--booking-primary)]" />
                             {service.duration_minutes} mins
                           </span>
                         </div>
@@ -505,13 +506,13 @@ function BookPageContent() {
                     </div>
 
                     <div className="text-right pl-2">
-                      <span className="text-sm font-extrabold text-brand-900 block">₹{service.price}</span>
+                      <span className="text-sm font-extrabold text-[color:var(--booking-foreground)] block">₹{service.price}</span>
                       <div
                         className={`w-5 h-5 rounded-full border mt-1.5 ml-auto flex items-center justify-center ${
-                          isSelected ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300'
+                          isSelected ? 'border-[color:var(--booking-primary)] bg-[var(--booking-primary)] text-[color:var(--booking-primary-foreground)]' : 'border-[color:var(--booking-border)]'
                         }`}
                       >
-                        {isSelected && <CheckCircle2 className="w-4 h-4 fill-brand-600 text-white" />}
+                        {isSelected && <CheckCircle2 className="w-4 h-4 text-[color:var(--booking-primary-foreground)]" />}
                       </div>
                     </div>
                   </button>
@@ -520,20 +521,20 @@ function BookPageContent() {
             </div>
           )}
           {validationErrors.service && (
-            <p className="text-[11px] text-red-500 font-medium">{validationErrors.service}</p>
+            <p className="text-xs text-[color:var(--booking-destructive)] font-medium">{validationErrors.service}</p>
           )}
         </section>
 
         {/* STEP 3: STRICT TWO-DAY DATE SELECTION */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-brand-900 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] flex items-center justify-center font-bold">
+        <section className="booking-panel booking-enter space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="booking-heading flex items-center gap-2">
+              <span className="booking-step">
                 3
               </span>
               Select Date (Today / Tomorrow)
             </h2>
-            <span className="text-[11px] font-medium text-brand-600">Asia/Kolkata</span>
+            <span className="text-[11px] font-medium text-[color:var(--booking-primary)]">Asia/Kolkata</span>
           </div>
 
           {allowedDays && (
@@ -545,40 +546,40 @@ function BookPageContent() {
                   setSelectedDate(allowedDays.today.dateISO);
                   setSelectedTime(''); // reset slot when switching date
                 }}
-                className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${
+                className={`booking-choice min-w-0 p-3 rounded-xl border text-left ${
                   closedDates.some(closure => closure.date === allowedDays.today.dateISO)
-                    ? 'bg-red-100 border-red-700 text-red-900'
+                    ? 'bg-[var(--booking-danger-surface)] border-[color:var(--booking-destructive)] text-[color:var(--booking-destructive)]'
                     : selectedDate === allowedDays.today.dateISO
-                    ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-elevated'
-                    : 'bg-white border-brand-100 hover:border-brand-200 text-gray-900'
+                    ? 'booking-choice-filled bg-[var(--booking-primary)] text-[color:var(--booking-primary-foreground)] border-[color:var(--booking-primary)]'
+                    : 'bg-[var(--booking-card)] border-[color:var(--booking-border)] hover:border-[color:var(--booking-border)] text-[color:var(--booking-foreground)]'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                   <span
                     className={`text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md ${
                       selectedDate === allowedDays.today.dateISO
-                        ? 'bg-brand-50 text-brand-900'
-                        : 'bg-brand-50 text-brand-700'
+                        ? 'bg-[var(--booking-muted)] text-[color:var(--booking-foreground)]'
+                        : 'bg-[var(--booking-muted)] text-[color:var(--booking-primary)]'
                     }`}
                   >
                     TODAY
                   </span>
                   <Calendar
                     className={`w-4 h-4 ${
-                      selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-white' : 'text-brand-600'
+                      selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-primary)]'
                     }`}
                   />
                 </div>
                 <div
                   className={`text-base font-extrabold ${
-                    selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-white' : 'text-brand-900'
+                    selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-foreground)]'
                   }`}
                 >
                   {allowedDays.today.dateFormatted}
                 </div>
                 <div
                   className={`text-xs mt-0.5 ${
-                    selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-brand-200' : 'text-gray-600'
+                    selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-muted-foreground)]'
                   }`}
                 >
                   {closedDates.some(closure => closure.date === allowedDays.today.dateISO) ? 'Store Closed' : 'Available appointments'}
@@ -592,40 +593,40 @@ function BookPageContent() {
                   setSelectedDate(allowedDays.tomorrow.dateISO);
                   setSelectedTime('');
                 }}
-                className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${
+                className={`booking-choice min-w-0 p-3 rounded-xl border text-left ${
                   closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO)
-                    ? 'bg-red-100 border-red-700 text-red-900'
+                    ? 'bg-[var(--booking-danger-surface)] border-[color:var(--booking-destructive)] text-[color:var(--booking-destructive)]'
                     : selectedDate === allowedDays.tomorrow.dateISO
-                    ? 'bg-gradient-to-br from-brand-900 to-brand-700 text-white border-brand-800 shadow-elevated'
-                    : 'bg-white border-brand-100 hover:border-brand-200 text-gray-900'
+                    ? 'booking-choice-filled bg-[var(--booking-primary)] text-[color:var(--booking-primary-foreground)] border-[color:var(--booking-primary)]'
+                    : 'bg-[var(--booking-card)] border-[color:var(--booking-border)] hover:border-[color:var(--booking-border)] text-[color:var(--booking-foreground)]'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                   <span
                     className={`text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md ${
                       selectedDate === allowedDays.tomorrow.dateISO
-                        ? 'bg-brand-50 text-brand-900'
-                        : 'bg-brand-50 text-brand-700'
+                        ? 'bg-[var(--booking-muted)] text-[color:var(--booking-foreground)]'
+                        : 'bg-[var(--booking-muted)] text-[color:var(--booking-primary)]'
                     }`}
                   >
                     TOMORROW
                   </span>
                   <Calendar
                     className={`w-4 h-4 ${
-                      selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-white' : 'text-brand-600'
+                      selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-primary)]'
                     }`}
                   />
                 </div>
                 <div
                   className={`text-base font-extrabold ${
-                    selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-white' : 'text-brand-900'
+                    selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-foreground)]'
                   }`}
                 >
                   {allowedDays.tomorrow.dateFormatted}
                 </div>
                 <div
                   className={`text-xs mt-0.5 ${
-                    selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-brand-200' : 'text-gray-600'
+                    selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-muted-foreground)]'
                   }`}
                 >
                   {closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO) ? 'Store Closed' : 'Available appointments'}
@@ -636,21 +637,21 @@ function BookPageContent() {
         </section>
 
         {/* STEP 4: Time Slot Selection */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 ref={timeSlotsHeading} tabIndex={-1} className="scroll-mt-24 text-sm font-bold text-brand-900 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-brand-600 text-white text-[11px] flex items-center justify-center font-bold">
+        <section className="booking-panel booking-enter space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 ref={timeSlotsHeading} tabIndex={-1} className="scroll-mt-24 booking-heading flex items-center gap-2">
+              <span className="booking-step">
                 4
               </span>
               Select Time Slot
             </h2>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-[color:var(--booking-muted-foreground)]">
               {selectedClosure ? 0 : slots.filter((s) => !s.is_expired && !s.is_blocked && !s.is_break && !s.is_full_for_duration && (s.booked_count || 0) < s.capacity).length} slots open
             </span>
           </div>
 
           {selectedClosure ? (
-            <div className="space-y-1 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="status">
+            <div className="booking-alert booking-enter space-y-1" role="status">
               <h3 className="font-bold">Salon Temporarily Closed</h3>
               {shiftDay(selectedClosure.date, 1) === selectedClosure.nextDate ?
                 <p>New Fashion jone Salon is closed on {displayDay(selectedClosure.date)}.</p> :
@@ -665,35 +666,35 @@ function BookPageContent() {
                 <p>Please check again for available appointments. Bookings open for today and tomorrow.</p>}
             </div>
           ) : isLoadingSlots ? (
-            <div className="py-8 flex items-center justify-center text-brand-600">
+            <div className="py-8 flex items-center justify-center text-[color:var(--booking-primary)]">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
           ) : slots.length === 0 ? (
-            <div className="p-6 bg-brand-50/50 rounded-2xl border border-brand-100 text-center text-xs text-gray-500">
+            <div className="p-6 bg-[var(--booking-muted)] rounded-2xl border border-[color:var(--booking-border)] text-center text-xs text-[color:var(--booking-muted-foreground)]">
               No slots configured for this date yet. Please contact the salon.
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="appointment-slots grid gap-2">
               {slots.map((slot) => {
                 const isSelected = selectedTime === slot.start_time;
                 const isFull = slot.is_full_for_duration || (slot.booked_count || 0) >= slot.capacity;
                 const isDisabled = slot.is_expired || slot.is_blocked || slot.is_break || isFull;
 
                 let badgeLabel = 'Available';
-                let badgeClass = 'text-green-700 bg-green-50';
+                let badgeClass = 'text-[color:var(--booking-muted-foreground)] bg-[var(--booking-muted)]';
 
                 if (slot.is_expired) {
                   badgeLabel = 'Passed';
-                  badgeClass = 'text-gray-400 bg-gray-100';
+                  badgeClass = 'text-[color:var(--booking-muted-foreground)] bg-[var(--booking-muted)]';
                 } else if (slot.is_blocked) {
                   badgeLabel = 'Blocked';
-                  badgeClass = 'text-red-700 bg-red-50';
+                  badgeClass = 'text-[color:var(--booking-destructive)] bg-[var(--booking-danger-surface)]';
                 } else if (slot.is_break) {
                   badgeLabel = 'Break';
-                  badgeClass = 'text-amber-700 bg-amber-50';
+                  badgeClass = 'text-[color:var(--booking-muted-foreground)] bg-[var(--booking-muted)]';
                 } else if (isFull) {
                   badgeLabel = 'Booked';
-                  badgeClass = 'text-blue-700 bg-blue-50';
+                  badgeClass = 'text-[color:var(--booking-muted-foreground)] bg-[var(--booking-muted)]';
                 }
 
                 return (
@@ -709,18 +710,18 @@ function BookPageContent() {
                         }
                       }
                     }}
-                    className={`py-2.5 px-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center min-h-[64px] ${
+                    className={`booking-choice px-1 py-2.5 rounded-xl border text-center flex flex-col items-center justify-center min-h-[64px] ${
                       isSelected
-                        ? 'bg-brand-600 border-brand-600 text-white shadow-soft scale-[1.02]'
+                        ? 'booking-choice-filled bg-[var(--booking-primary)] border-[color:var(--booking-primary)] text-[color:var(--booking-primary-foreground)]'
                         : isDisabled
-                        ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-60'
-                        : 'bg-white border-brand-100 hover:border-brand-400 text-gray-800'
+                        ? 'bg-[var(--booking-muted)] border-[color:var(--booking-border)] text-[color:var(--booking-muted-foreground)] cursor-not-allowed'
+                        : 'bg-[var(--booking-card)] border-[color:var(--booking-border)] hover:border-[color:var(--booking-ring)] text-[color:var(--booking-foreground)]'
                     }`}
                   >
-                    <span className="font-bold text-xs">{formatTime12h(slot.start_time)}</span>
+                    <span className={isFull ? "text-xs font-bold line-through" : "text-xs font-bold"}>{formatTime12h(slot.start_time)}</span>
                     <span
-                      className={`text-[9px] font-semibold mt-1 px-1.5 py-0.5 rounded ${
-                        isSelected ? 'bg-white/20 text-white' : badgeClass
+                      className={`text-[10px] font-semibold mt-1 px-1.5 py-0.5 rounded ${
+                        isSelected ? 'bg-[var(--booking-card)] text-[color:var(--booking-primary)]' : badgeClass
                       }`}
                     >
                       {badgeLabel}
@@ -731,13 +732,13 @@ function BookPageContent() {
             </div>
           )}
           {validationErrors.time && (
-            <p className="text-[11px] text-red-500 font-medium">{validationErrors.time}</p>
+            <p className="text-xs text-[color:var(--booking-destructive)] font-medium">{validationErrors.time}</p>
           )}
         </section>
 
         {/* Optional Notes */}
-        <div>
-          <label htmlFor="notes" className="block text-xs font-semibold text-gray-600 mb-1">
+        <div className="booking-panel booking-enter appointment-notes">
+          <label htmlFor="notes" className="booking-label mb-2 block">
             Special Requests / Notes (Optional)
           </label>
           <input
@@ -746,25 +747,25 @@ function BookPageContent() {
             placeholder="e.g. skin allergy, specific styling request"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-3 py-2 bg-brand-50/40 border border-brand-200/80 rounded-xl text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-600"
+            className="booking-input min-w-0 w-full px-3 py-2 bg-[var(--booking-muted)] border border-[color:var(--booking-border)] rounded-xl text-xs text-[color:var(--booking-foreground)] placeholder-[color:var(--booking-muted-foreground)] focus:outline-none focus:border-[color:var(--booking-primary)]"
           />
         </div>
       </form>
 
-      {/* STICKY BOTTOM SUBMISSION BAR */}
-      <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md bg-white/95 backdrop-blur-md border-t border-brand-100 p-4 shadow-elevated z-40">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2 text-xs">
+      {/* Booking summary and submission */}
+      <div className="appointment-summary booking-panel booking-enter">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4 text-sm">
           <div className="w-full">
-            <span className="text-gray-500">Services: </span>
-            <strong className="text-brand-900">{selectedServices.map((service) => service.name).join(', ') || 'None'}</strong>
+            <span className="text-[color:var(--booking-muted-foreground)]">Services: </span>
+            <strong className="text-[color:var(--booking-foreground)]">{selectedServices.map((service) => service.name).join(', ') || 'None'}</strong>
           </div>
           <div>
-            <span className="text-gray-500">Time: </span>
-            <strong className="text-brand-900">
+            <span className="text-[color:var(--booking-muted-foreground)]">Time: </span>
+            <strong className="text-[color:var(--booking-foreground)]">
               {selectedTime ? formatTime12h(selectedTime) : 'Select a slot'}
             </strong>
           </div>
-          <div className="font-extrabold text-brand-700 text-sm">
+          <div className="booking-amount">
             {selectedServices.length > 0 ? `₹${totalPrice} · ${totalDuration} mins` : ''}
           </div>
         </div>
@@ -774,7 +775,7 @@ function BookPageContent() {
           ref={submitButton}
           onClick={handleSubmit}
           disabled={isSubmitting || isLoadingSlots || !!selectedClosure}
-          className="w-full py-3.5 bg-gradient-to-r from-brand-600 to-brand-800 hover:from-brand-700 hover:to-brand-900 active:scale-[0.98] disabled:opacity-70 text-white rounded-xl font-bold text-sm shadow-soft flex items-center justify-center gap-2 transition-all"
+          className="booking-action booking-primary w-full"
         >
           {isSubmitting ? (
             <>
@@ -797,7 +798,7 @@ export default function BookPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex-1 flex items-center justify-center py-20 text-brand-600">
+        <div className="booking-shell flex flex-1 items-center justify-center py-20 text-[color:var(--booking-primary)]">
           <Loader2 className="w-8 h-8 animate-spin" />
         </div>
       }

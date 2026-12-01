@@ -146,20 +146,20 @@ export default function AdminServicesPage() {
         </button>
       </header>
 
-      <div className="px-5 pt-4 space-y-3">
+      <div className="grid gap-3 px-5 pt-4 lg:grid-cols-2">
         {isLoading ? (
-          <div className="py-16 flex items-center justify-center text-brand-600">
+          <div className="col-span-full flex items-center justify-center py-16 text-brand-600">
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : services.length === 0 ? (
-          <div className="bg-white border border-brand-100 rounded-2xl p-8 text-center text-xs text-gray-500 shadow-sm">
+          <div className="col-span-full rounded-2xl border border-brand-100 bg-white p-8 text-center text-xs text-gray-500 shadow-sm">
             No services found. Click <strong>Add Service</strong> to add one.
           </div>
         ) : (
           services.map((service) => (
             <div
               key={service.id}
-              className={`bg-white border rounded-2xl p-4 shadow-sm transition-all space-y-3 ${
+              className={`flex min-w-0 flex-col justify-between space-y-3 rounded-2xl border bg-white p-4 shadow-sm transition-colors ${
                 service.is_active ? 'border-brand-100' : 'border-gray-200 opacity-60'
               }`}
             >
@@ -173,7 +173,7 @@ export default function AdminServicesPage() {
                     <Scissors className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold text-sm text-brand-900">{service.name}</h3>
                       <span
                         className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md ${
@@ -232,7 +232,7 @@ export default function AdminServicesPage() {
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
           <form
             onSubmit={handleSave}
-            className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated"
+            className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6"
           >
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">

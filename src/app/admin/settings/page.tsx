@@ -86,7 +86,7 @@ export default function AdminSettingsPage() {
         </div>
       </header>
 
-      <div className="px-5 pt-4 space-y-4">
+      <div className="max-w-3xl space-y-4 px-5 pt-4">
         {successMessage && (
           <div className="p-3 bg-green-50 border border-green-200 rounded-xl text-xs text-green-700 font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-green-600" />

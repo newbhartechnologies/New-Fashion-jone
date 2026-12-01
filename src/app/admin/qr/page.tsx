@@ -87,7 +87,7 @@ export default function AdminQRCodePage() {
         </div>
       </header>
 
-      <div className="px-5 pt-4 space-y-6">
+      <div className="mx-auto max-w-xl space-y-6 px-5 pt-4">
         {/* Printable Counter Stand Card */}
         <div
           id="qr-print-card"

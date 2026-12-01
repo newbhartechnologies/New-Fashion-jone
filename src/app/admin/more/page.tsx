@@ -97,7 +97,7 @@ export default function AdminMorePage() {
         <p className="text-xs text-gray-500">Salon Configuration & Shortcuts</p>
       </header>
 
-      <div className="px-5 pt-4 space-y-6">
+      <div className="max-w-3xl space-y-6 px-5 pt-4">
         {/* Admin Profile Box */}
         <div className="bg-gradient-to-br from-brand-900 to-brand-700 text-white p-4 rounded-3xl shadow-soft flex items-center justify-between">
           <div className="flex items-center gap-3">

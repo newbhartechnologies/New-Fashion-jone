@@ -154,7 +154,7 @@ export default function AdminCustomersPage() {
               : 'Customers appear here after they make a booking.'}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid gap-3 lg:grid-cols-2">
             {customers.map((customer) => (
               <div
                 key={customer.id}
@@ -218,7 +218,7 @@ export default function AdminCustomersPage() {
       {/* CUSTOMER DETAILS BOTTOM SHEET */}
       {selectedCustomerId && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
-          <div className="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-elevated max-h-[85vh] overflow-y-auto">
+          <div className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6">
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <h3 className="font-black text-base text-brand-900">Customer Profile</h3>
               <button

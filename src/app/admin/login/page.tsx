@@ -49,10 +49,10 @@ function AdminLoginForm() {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-screen px-6 py-12 justify-center">
+    <div className="admin-login mx-auto flex min-h-screen w-full max-w-lg flex-1 flex-col justify-center px-5 py-10 sm:px-8">
       {/* Brand Header */}
       <div className="text-center mb-8">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-900 to-brand-600 text-white flex items-center justify-center mx-auto shadow-elevated mb-3">
+        <div className="admin-login-mark mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl">
           <Sparkles className="w-7 h-7 text-brand-200" />
         </div>
         <h1 className="text-2xl font-black text-brand-900 tracking-tight">New Fashion jone</h1>

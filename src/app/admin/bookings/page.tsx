@@ -259,7 +259,7 @@ export default function AdminBookingsPage() {
               : 'No bookings found matching your search or filters.'}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid gap-3 lg:grid-cols-2">
             {filteredBookings.map((booking) => {
               const isItemUpdating = isUpdating === booking.id;
               return (
@@ -348,7 +348,7 @@ export default function AdminBookingsPage() {
       {/* BOOKING DETAILS MODAL / BOTTOM SHEET */}
       {selectedBooking && (
         <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
-          <div className="bg-white rounded-3xl p-5 max-w-sm w-full max-h-full overflow-y-auto space-y-4 shadow-elevated">
+          <div className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6">
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
               <div>
                 <span className="text-[10px] uppercase font-bold text-gray-400">Booking Details</span>
