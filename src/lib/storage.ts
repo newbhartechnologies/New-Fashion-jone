@@ -209,14 +209,14 @@ export async function getServices(): Promise<Service[]> {
   const dbClient = getDatabase();
   if (dbClient) return (await dbClient.from('services').select('*').eq('is_active', true).order('price').throwOnError()).data ?? [];
   const db = readLocalDB();
-  return db.services.filter((s) => s.is_active);
+  return db.services.filter((s) => s.is_active && !s.deleted_at);
 }
 
 export async function getAllServices(): Promise<Service[]> {
   const dbClient = getDatabase();
-  if (dbClient) return (await dbClient.from('services').select('*').order('created_at').throwOnError()).data ?? [];
+  if (dbClient) return (await dbClient.from('services').select('*').is('deleted_at', null).order('created_at').throwOnError()).data ?? [];
   const db = readLocalDB();
-  return db.services;
+  return db.services.filter((service) => !service.deleted_at);
 }
 
 export async function saveService(service: Partial<Service>): Promise<Service> {
@@ -224,7 +224,7 @@ export async function saveService(service: Partial<Service>): Promise<Service> {
   if (client) {
     const { id, name, description, price, duration_minutes, is_active } = service;
     const fields = { name, description, price, duration_minutes, is_active };
-    const query = id ? client.from('services').update(fields).eq('id', id) : client.from('services').insert(fields);
+    const query = id ? client.from('services').update(fields).eq('id', id).is('deleted_at', null) : client.from('services').insert(fields);
     return (await query.select().single().throwOnError()).data;
   }
   const release = await acquireLock();
@@ -233,9 +233,11 @@ export async function saveService(service: Partial<Service>): Promise<Service> {
     if (service.id) {
       const idx = db.services.findIndex((s) => s.id === service.id);
       if (idx !== -1) {
+        if (db.services[idx].deleted_at) throw new Error('Service was deleted');
+        const { deleted_at: _deletedAt, ...fields } = service;
         db.services[idx] = {
           ...db.services[idx],
-          ...service,
+          ...fields,
           updated_at: new Date().toISOString(),
         } as Service;
         writeLocalDB(db);
@@ -263,14 +265,23 @@ export async function saveService(service: Partial<Service>): Promise<Service> {
 
 export async function deleteService(id: string): Promise<boolean> {
   const client = getDatabase();
-  if (client) return Boolean((await client.from('services').update({ is_active: false }).eq('id', id).select('id').maybeSingle().throwOnError()).data);
+  const deletedAt = new Date().toISOString();
+  if (client) {
+    const { data: archived } = await client.from('services')
+      .update({ is_active: false, deleted_at: deletedAt }).eq('id', id).is('deleted_at', null)
+      .select('id').maybeSingle().throwOnError();
+    if (archived) return true;
+    const { data: existing } = await client.from('services').select('deleted_at').eq('id', id).maybeSingle().throwOnError();
+    return Boolean(existing?.deleted_at);
+  }
   const release = await acquireLock();
   try {
     const db = readLocalDB();
     const idx = db.services.findIndex((s) => s.id === id);
     if (idx !== -1) {
-      // Soft-delete / deactivate to avoid breaking historical records
+      if (db.services[idx].deleted_at) return true;
       db.services[idx].is_active = false;
+      db.services[idx].deleted_at = deletedAt;
       writeLocalDB(db);
       return true;
     }
@@ -812,7 +823,7 @@ export async function bookAppointment(request: BookingRequest): Promise<{
 
     // 3. Verify service exists and active
     const services = serviceIds.map((id) => {
-      const service = db.services.find((s) => s.id === id && s.is_active);
+      const service = db.services.find((s) => s.id === id && s.is_active && !s.deleted_at);
       if (!service) {
         throw new Error('INVALID_SERVICE: Selected salon service is inactive or not found.');
       }

@@ -1,0 +1,204 @@
+.wizard-progress, .appointment-page .wizard-bar {
+  width: min(100%, 66rem);
+  margin-inline: auto;
+}
+
+.wizard-progress { margin-bottom: clamp(1.25rem, 4vw, 2.5rem); }
+.wizard-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--booking-border);
+  border-radius: 50%;
+  background: var(--booking-muted);
+  color: var(--booking-primary);
+}
+.wizard-back:hover { border-color: var(--booking-accent); }
+.wizard-progress ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wizard-progress li { position: relative; min-width: 0; }
+.wizard-progress li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 1rem -50% auto 50%;
+  height: 1px;
+  background: var(--booking-accent);
+}
+.wizard-progress button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: .4rem;
+  width: 100%;
+  min-height: 44px;
+  color: var(--booking-muted-foreground);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.wizard-progress button span {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--booking-accent);
+  border-radius: 50%;
+  background: var(--booking-card);
+}
+.wizard-progress button[aria-current] span {
+  background: var(--booking-primary);
+  color: var(--booking-primary-foreground);
+}
+
+.appointment-page .appointment-form { display: block; }
+.wizard-step-title { margin-bottom: 1.15rem; scroll-margin-top: 1rem; }
+.wizard-step-title p { margin-top: .45rem; color: var(--booking-muted-foreground); }
+.wizard-service-grid, .wizard-time-grid, .wizard-details-grid, .wizard-details-inputs { display: grid; gap: .85rem; align-items: start; }
+.wizard-service {
+  overflow: hidden;
+  border: 1px solid var(--booking-border);
+  border-radius: .85rem;
+  background: var(--booking-card);
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+.wizard-service[data-selected='true'] {
+  border-color: var(--booking-accent);
+  box-shadow: inset 0 0 0 1px var(--booking-accent);
+  background: var(--booking-muted);
+}
+.wizard-service-photo { width: 100%; display: block; }
+.wizard-service-photo:focus-visible { position: relative; z-index: 1; outline-offset: -4px !important; }
+.wizard-service-photo .salon-photo { height: clamp(8rem, 24vw, 13rem); }
+.wizard-service-photo img { object-position: center 40%; }
+.wizard-service-copy { display: grid; gap: .65rem; padding: 1rem; }
+.wizard-service-copy h3 { font: 600 1.4rem/1.15 var(--booking-display); }
+.wizard-service-copy p, .wizard-time-summary { color: var(--booking-muted-foreground); }
+.wizard-service-meta, .wizard-review-heading, .wizard-bar-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.wizard-select[aria-pressed='true'] { border-color: var(--booking-accent); }
+.wizard-time-summary { grid-column: 1 / -1; }
+.wizard-validation { margin-bottom: .85rem; }
+.wizard-review { display: grid; gap: .85rem; }
+.wizard-review ul { display: grid; gap: .55rem; }
+.wizard-review li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
+.wizard-review li .salon-photo { width: 2.25rem; height: 2.25rem; border-radius: .3rem; }
+.wizard-review-heading { border-bottom: 1px solid var(--booking-border); padding-bottom: .45rem; }
+.wizard-review-heading button { min-height: 44px; flex: none; text-decoration: underline; font-size: .8rem; }
+.wizard-review-heading:last-child { border-bottom: 0; padding-bottom: 0; }
+.wizard-bar {
+  position: fixed;
+  inset-inline: var(--booking-gutter);
+  bottom: 0;
+  z-index: 2;
+  margin-top: auto;
+  padding: .8rem .8rem max(.8rem, env(safe-area-inset-bottom));
+  border: 1px solid var(--booking-border);
+  border-radius: .7rem .7rem 0 0;
+  background: var(--booking-card);
+  box-shadow: 0 -.45rem 1.2rem color-mix(in srgb, var(--booking-primary) 10%, transparent);
+}
+.booking-shell.appointment-page { padding-bottom: max(9rem, calc(env(safe-area-inset-bottom) + 8rem)); }
+.appointment-page .wizard-bar { width: min(calc(100% - 2 * var(--booking-gutter)), 66rem); }
+.appointment-page .wizard-stage { padding-bottom: 1rem; }
+.wizard-bar-summary { margin-bottom: .5rem; font-size: .875rem; }
+.wizard-bar-actions { display: flex; gap: .5rem; }
+.wizard-bar-actions > :last-child { flex: 1; }
+.wizard-bar-actions .booking-action { padding-inline: .65rem; }
+.wizard-slot-skeleton { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem; }
+.wizard-slot-skeleton span { min-height: 44px; border-radius: .6rem; background: var(--booking-muted); }
+.appointment-page .booking-alert:not(.booking-validation) { overflow-wrap: anywhere; }
+.appointment-page > .wizard-notification {
+  position: fixed;
+  inset: auto 0 max(8rem, calc(env(safe-area-inset-bottom) + 7rem));
+  z-index: 3;
+  width: min(calc(100% - 2rem), 34rem);
+  max-height: 42vh;
+  overflow: auto;
+  margin-bottom: 0;
+}
+.wizard-dismiss { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.wizard-service[data-photo='haircut'] { --wizard-service-image: url('/salon/haircut.webp'); }
+.wizard-service[data-photo='beard'] { --wizard-service-image: url('/salon/beard.webp'); }
+.wizard-service[data-photo='facial'] { --wizard-service-image: url('/salon/facial.webp'); }
+.wizard-service[data-photo='salon-chair'] { --wizard-service-image: url('/salon/salon-chair.webp'); }
+.wizard-service-copy { position: relative; isolation: isolate; overflow: hidden; }
+.wizard-service-copy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: linear-gradient(to right, var(--booking-muted) 25%, transparent), var(--wizard-service-image) center 64% / cover;
+}
+.wizard-service[data-selected='true'] .wizard-service-copy::before { opacity: .13; }
+
+@media (min-width: 42rem) {
+  .wizard-service-grid { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .wizard-details-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .wizard-bar { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
+  .wizard-bar-summary { margin: 0 auto 0 0; }
+  .wizard-bar-actions:has(button[type='submit']) { width: 100%; }
+  .wizard-bar-actions .booking-action { min-width: 6rem; }
+}
+
+@media (min-width: 56rem) {
+  .wizard-time-grid { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wizard-service-copy::before {
+    transform: scale(1.045);
+    transition: opacity .25s ease, transform .34s ease-out;
+  }
+  .wizard-service[data-selected='true'] .wizard-service-copy::before { transform: scale(1); }
+  .wizard-stage { animation: wizard-enter .29s cubic-bezier(.2,.7,.25,1) both; }
+  .wizard-stage[data-direction='back'] { --wizard-offset: -.85rem; }
+  .wizard-select svg, .wizard-progress svg { animation: wizard-check .22s ease-out both; }
+  .wizard-slot-skeleton span { animation: wizard-skeleton .9s ease-in-out 3 alternate; }
+  .wizard-time-grid .appointment-slots button { animation: salon-panel-entrance .3s ease-out both; }
+  .wizard-time-grid .appointment-slots button:nth-child(3n+2) { animation-delay: .04s; }
+  .wizard-time-grid .appointment-slots button:nth-child(3n+3) { animation-delay: .08s; }
+
+  html[data-booking-transition] .wizard-stage { view-transition-name: salon-booking-step; animation: none; }
+  html[data-booking-transition='back'] { --wizard-offset: -.85rem; }
+  html[data-booking-transition]::view-transition-old(root),
+  html[data-booking-transition]::view-transition-new(root) { animation: none; }
+  html[data-booking-transition]::view-transition-old(salon-booking-step) { animation: wizard-exit .29s ease both; }
+  html[data-booking-transition]::view-transition-new(salon-booking-step) { animation: wizard-enter .29s cubic-bezier(.2,.7,.25,1) both; }
+}
+@keyframes wizard-enter { from { opacity: .55; transform: translateX(var(--wizard-offset, .85rem)); } }
+@keyframes wizard-exit { to { opacity: 0; transform: translateX(calc(-1 * var(--wizard-offset, .85rem))); } }
+@keyframes wizard-check { from { opacity: 0; transform: scale(.72); } }
+@keyframes wizard-skeleton { to { opacity: .45; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wizard-progress li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset: 1rem -50% auto 50%;
+    height: 2px;
+    pointer-events: none;
+    background: var(--booking-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .3s ease;
+    z-index: 1;
+  }
+  .wizard-progress li:has(button:not(:disabled):not([aria-current]))::before { transform: scaleX(1); }
+  .wizard-progress button span { transition: background-color .2s, border-color .2s; }
+  .wizard-service[data-selected='true'] .wizard-select { animation: wizard-select-ripple .34s ease-out; }
+  .wizard-time-grid .appointment-slots button[aria-pressed='true'] { animation: wizard-slot-selected .25s ease-out both; }
+  .booking-shell .booking-input {
+    transition: border-color .2s, box-shadow .2s, background-color .2s;
+  }
+  .booking-shell .booking-input:focus {
+    box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--booking-accent) 22%, transparent);
+  }
+  .wizard-bar-summary, .booking-validation { animation: salon-panel-entrance .3s ease-out both; }
+  .booking-primary:active:not(:disabled) { transform: scale(.987); transition: transform .13s; }
+}
+@keyframes wizard-select-ripple {
+  from { box-shadow: 0 0 0 .3rem color-mix(in srgb, var(--booking-accent) 32%, transparent); }
+  to { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes wizard-slot-selected { 55% { scale: 1.04; } }

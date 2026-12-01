@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Scissors,
@@ -23,6 +23,36 @@ export default function AdminServicesPage() {
   const [showModal, setShowModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
+  const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const deleteDialog = useRef<HTMLDialogElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const deletedServiceIds = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (serviceToDelete && !deleteDialog.current?.open) deleteDialog.current?.showModal();
+  }, [serviceToDelete]);
+
+  async function handleDelete() {
+    if (!serviceToDelete || isDeleting) return;
+    const { id } = serviceToDelete;
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      const response = await fetch('/api/services?' + new URLSearchParams({ id }), { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not delete this service.');
+      deletedServiceIds.current.add(id);
+      setServices(current => current.filter(service => service.id !== id));
+      deleteDialog.current?.close();
+      requestAnimationFrame(() => addButton.current?.focus());
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Could not delete this service.');
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   // Form inputs
   const [formName, setFormName] = useState('');
@@ -37,7 +67,8 @@ export default function AdminServicesPage() {
       const res = await fetch('/api/services?all=true');
       const data = await res.json();
       if (data.success) {
-        setServices(data.services || []);
+        const loaded: Service[] = data.services || [];
+        setServices(loaded.filter(service => !deletedServiceIds.current.has(service.id)));
       }
     } catch (e) {
       console.error('Failed to load services', e);
@@ -138,6 +169,7 @@ export default function AdminServicesPage() {
 
         <button
           type="button"
+          ref={addButton}
           onClick={handleOpenAdd}
           className="py-1.5 px-3 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-soft flex items-center gap-1 transition-all"
         >
@@ -160,7 +192,7 @@ export default function AdminServicesPage() {
             <div
               key={service.id}
               className={`flex min-w-0 flex-col justify-between space-y-3 rounded-2xl border bg-white p-4 shadow-sm transition-colors ${
-                service.is_active ? 'border-brand-100' : 'border-gray-200 opacity-60'
+                service.is_active ? 'border-brand-100' : 'border-gray-200'
               }`}
             >
               <div className="flex items-start justify-between">
@@ -199,7 +231,7 @@ export default function AdminServicesPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 border-t border-brand-50 flex items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 border-t border-brand-50 pt-2 text-xs">
                 <button
                   type="button"
                   onClick={() => handleToggleActive(service)}
@@ -221,11 +253,47 @@ export default function AdminServicesPage() {
                   <Edit2 className="w-3.5 h-3.5" />
                   <span>Edit Details</span>
                 </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${service.name}`}
+                  onClick={event => {
+                    event.currentTarget.focus();
+                    setServiceToDelete(service);
+                    setDeleteError('');
+                  }}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-red-50 px-3 font-bold text-red-700 hover:bg-red-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete
+                </button>
               </div>
             </div>
           ))
         )}
       </div>
+
+      <dialog
+        ref={deleteDialog}
+        aria-labelledby="delete-service-title"
+        aria-describedby="delete-service-description"
+        onClose={() => setServiceToDelete(null)}
+        onCancel={event => { if (isDeleting) event.preventDefault(); }}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl p-5 shadow-elevated backdrop:bg-black/55"
+      >
+        <h2 id="delete-service-title" className="text-xl font-bold">Delete {serviceToDelete?.name}?</h2>
+        <p id="delete-service-description" className="mt-2 text-sm text-gray-600">
+          This service will be removed from the catalog. Existing appointments and booking history will be kept.
+        </p>
+        {deleteError && <p role="alert" className="mt-3 rounded-lg p-2 text-sm text-red-700">{deleteError}</p>}
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={isDeleting} onClick={() => deleteDialog.current?.close()}
+            className="min-h-11 rounded-xl bg-brand-50 px-4 text-sm font-semibold text-brand-700">Cancel</button>
+          <button type="button" disabled={isDeleting} onClick={handleDelete}
+            className="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60">
+            {isDeleting ? 'Deleting…' : 'Delete service'}
+          </button>
+        </div>
+      </dialog>
 
       {/* ADD / EDIT MODAL */}
       {showModal && (

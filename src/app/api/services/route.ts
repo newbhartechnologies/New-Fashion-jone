@@ -69,7 +69,9 @@ export async function DELETE(req: NextRequest) {
     }
 
     const deleted = await deleteService(id);
-    return NextResponse.json({ success: deleted });
+    return deleted
+      ? NextResponse.json({ success: true })
+      : NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to archive service' },

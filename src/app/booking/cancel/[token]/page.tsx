@@ -1,5 +1,7 @@
 'use client';
 
+import SalonPhoto from '@/components/SalonPhoto';
+
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -89,7 +91,10 @@ export default function CancelBookingPage() {
   }
 
   return (
-    <div className="flex flex-col flex-1 pb-16 px-5 pt-8">
+    <div className="cancel-appointment flex flex-col flex-1 pb-16 px-5 pt-8">
+      <div className="booking-photo-band booking-photo-single">
+        <SalonPhoto photo="towels" icon={Calendar} decorative eager />
+      </div>
       {/* Icon */}
       <div className="text-center">
         <div

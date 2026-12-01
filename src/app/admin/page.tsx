@@ -12,7 +12,8 @@ import {
   ChevronRight,
   TrendingUp,
   RefreshCw,
-  Sparkles,
+  ArrowUpRight,
+  CalendarX,
   AlertCircle,
   Loader2,
   CalendarCheck,
@@ -132,47 +133,41 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col flex-1 pb-6">
-      {/* Top Mobile Bar */}
       <header className="admin-dashboard-header px-5 py-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="admin-overview-heading">
           <div>
-            <div className="flex items-center gap-1.5 text-brand-200 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Store Admin</span>
-            </div>
-            <h1 className="text-xl font-black tracking-tight text-white">New Fashion jone</h1>
+            <h1>Salon overview</h1>
+            <p>Appointments, availability, and revenue at a glance.</p>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={loadData}
               disabled={isLoading}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all"
+              className="admin-overview-refresh"
               aria-label="Refresh Data"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
-            <div className="w-8 h-8 rounded-full bg-brand-200 text-brand-900 font-bold text-xs flex items-center justify-center">
-              FZ
-            </div>
           </div>
         </div>
 
-        {/* Current Date Banner */}
-        <div className="bg-white/10 backdrop-blur-md rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs text-brand-100">
+        <div className="admin-overview-status">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-brand-200" />
-            <span>Today: {analytics?.todayISO || 'Live'} (Asia/Kolkata)</span>
+            <Calendar className="w-4 h-4" aria-hidden="true" />
+            <span>{analytics?.todayISO ? displayDay(analytics.todayISO) : 'Salon time'} · Asia/Kolkata</span>
           </div>
-          <span className="font-semibold text-green-300 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-            Live Sync
-          </span>
+          {isLoading && <span aria-live="polite">Refreshing…</span>}
         </div>
       </header>
 
       {/* Main Container */}
       <div className="admin-dashboard-content space-y-6 px-5 pt-5">
+        <nav className="admin-quick-actions" aria-label="Quick actions">
+          <Link href="/admin/bookings"><CalendarCheck size={19} aria-hidden="true" /> <span>Manage bookings</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <Link href="/admin/slots"><Clock size={19} aria-hidden="true" /> <span>Manage slots</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <Link href="/admin/store-closures"><CalendarX size={19} aria-hidden="true" /> <span>Store closures</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
+        </nav>
         {analytics?.salonStatus && <section className="space-y-2 rounded-2xl border border-brand-100 bg-white p-4 text-xs shadow-sm">
           <h2 className="flex items-center gap-2 text-sm font-black text-brand-900">
             <span className={'size-2.5 rounded-full ' + (analytics.salonStatus.open ? 'bg-green-600' : 'bg-red-600')} />

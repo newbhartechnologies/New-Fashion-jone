@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import SalonPhoto from '@/components/SalonPhoto';
 import '../../../styles.css';
 import confetti from 'canvas-confetti';
 import {
@@ -31,24 +32,31 @@ function BookingSuccessContent() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const cancelDialog = useRef<HTMLDialogElement>(null);
+  const celebratedBooking = useRef<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isCancelled, setIsCancelled] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Trigger celebration confetti
   useEffect(() => {
-    try {
-      confetti({
-        particleCount: 70,
-        spread: 60,
-        origin: { y: 0.6 },
-        colors: ['#8DB9F0', '#E9E8F8', '#F5B69E'],
-      });
-    } catch (e) {
-      // Ignore if canvas is unavailable
-    }
-  }, []);
+    const dialog = cancelDialog.current;
+    if (showCancelModal && dialog && !dialog.open) dialog.showModal();
+    if (!showCancelModal && dialog?.open) dialog.close();
+  }, [showCancelModal]);
+
+  useEffect(() => {
+    if (booking?.status !== 'confirmed' || isCancelled || celebratedBooking.current === booking.id) return;
+    celebratedBooking.current = booking.id;
+    void confetti({
+      particleCount: 20,
+      spread: 45,
+      ticks: 100,
+      disableForReducedMotion: true,
+      origin: { y: 0.55 },
+      colors: ['#9c6a3e', '#efbc7f', '#f7efe3'],
+    })?.catch(() => undefined);
+  }, [booking, isCancelled]);
 
   // Fetch booking details
   useEffect(() => {
@@ -135,21 +143,45 @@ function BookingSuccessContent() {
     );
   }
 
+  if (!booking) {
+    return (
+      <div className="booking-shell confirmation-page flex flex-1 flex-col">
+        <div className="confirmation-hero text-center">
+          <h1 className="booking-title">Appointment details unavailable</h1>
+          {bookingRef && <p className="mt-3">Booking reference {bookingRef}</p>}
+          <Link href="/" className="booking-action booking-primary mt-6">Back to home</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const services = booking.selected_services?.length ? booking.selected_services : booking.service ? [booking.service] : [];
+  const amount = services.reduce((total, service) => total + service.price, 0);
+  const duration = services.reduce((total, service) => total + service.duration_minutes, 0);
+
   return (
     <div className="booking-shell confirmation-page flex flex-1 flex-col">
+      <div className="booking-photo-band booking-photo-single">
+        <SalonPhoto photo="salon-chair" icon={isCancelled ? XCircle : CheckCircle2} decorative eager />
+      </div>
       {/* Success Animated Hero */}
       <div className="confirmation-hero booking-enter text-center">
-        <div className="confirmation-seal">
-          <CheckCircle2 className="h-8 w-8" />
+        <div className="confirmation-seal" aria-hidden="true">
+          {isCancelled ? <XCircle className="h-8 w-8" /> : (
+            <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9.5" />
+              <path className="confirmation-check" d="m8 12 2.6 2.6 5.4-5.4" pathLength="1" />
+            </svg>
+          )}
         </div>
 
         <h1 className="booking-title mt-4">
-          Congratulations!
+          {isCancelled ? 'Booking Cancelled' : 'Booking Confirmed!'}
         </h1>
         <p className="mt-2 max-w-sm mx-auto text-sm leading-relaxed text-[color:var(--booking-muted-foreground)]">
           {isCancelled
             ? 'This appointment has been cancelled.'
-            : 'Your slot has been booked successfully at New Fashion jone.'}
+            : 'Your chair is ready.'}
         </p>
       </div>
 
@@ -162,7 +194,7 @@ function BookingSuccessContent() {
               Booking Reference
             </span>
             <div className="confirmation-code">
-              {booking?.booking_reference || bookingRef || 'FZ-CONFIRMED'}
+              {booking.booking_reference}
             </div>
           </div>
           <span
@@ -211,11 +243,9 @@ function BookingSuccessContent() {
             </span>
             <div className="text-right">
               <span className="text-sm font-bold text-[color:var(--booking-foreground)] block">
-                {booking?.service?.name || 'Hair & Beard'}
+                {services.map(service => service.name).join(', ')}
               </span>
-              <span className="text-sm font-semibold text-[color:var(--booking-primary)]">
-                ₹{booking?.service?.price || '250'} ({booking?.service?.duration_minutes || 30} mins)
-              </span>
+              {services.length > 0 && <span className="text-sm">{duration} min</span>}
             </div>
           </div>
 
@@ -227,7 +257,7 @@ function BookingSuccessContent() {
                 Date
               </span>
               <span className="text-sm font-bold text-[color:var(--booking-foreground)] block">
-                {booking?.appointment_date || 'Today'}
+                {booking.appointment_date}
               </span>
             </div>
 
@@ -241,6 +271,13 @@ function BookingSuccessContent() {
               </span>
             </div>
           </div>
+
+          {services.length > 0 && !isCancelled && (
+            <div className="confirmation-row confirmation-payment">
+              <span className="booking-label">Pay at Salon</span>
+              <strong className="booking-amount salon-price">&#8377;{amount}</strong>
+            </div>
+          )}
 
           {/* Salon Address snippet */}
           <div className="flex items-start gap-2 text-xs leading-relaxed text-[color:var(--booking-muted-foreground)]">
@@ -285,15 +322,15 @@ function BookingSuccessContent() {
       </div>
 
       {/* CONFIRMATION MODAL FOR CANCELLATION */}
-      {showCancelModal && (
-        <div className="fixed inset-0 z-50 booking-overlay backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-          <div className="booking-panel booking-enter max-h-[90vh] overflow-y-auto max-w-sm w-full space-y-4">
+      <dialog ref={cancelDialog} className="service-preview booking-panel max-h-[90vh] overflow-y-auto space-y-4"
+        aria-labelledby="cancel-pass-title" onClose={() => setShowCancelModal(false)}
+        onCancel={event => { if (isCancelling) event.preventDefault(); }}>
             <div className="w-12 h-12 rounded-2xl bg-[var(--booking-danger-surface)] text-[color:var(--booking-destructive)] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="text-center">
-              <h3 className="text-base font-bold text-[color:var(--booking-foreground)]">Cancel Appointment?</h3>
+              <h3 className="text-base font-bold text-[color:var(--booking-foreground)]" id="cancel-pass-title">Cancel Appointment?</h3>
               <p className="text-xs text-[color:var(--booking-muted-foreground)] mt-1">
                 Are you sure you want to cancel your slot for{' '}
                 <strong className="text-[color:var(--booking-foreground)]">{booking?.appointment_date}</strong> at{' '}
@@ -303,7 +340,7 @@ function BookingSuccessContent() {
             </div>
 
             {cancelError && (
-              <p className="text-xs text-[color:var(--booking-destructive)] font-medium text-center">{cancelError}</p>
+              <p role="alert" className="text-xs text-[color:var(--booking-destructive)] font-medium text-center">{cancelError}</p>
             )}
 
             <div className="grid grid-cols-2 gap-3 pt-2">
@@ -328,9 +365,7 @@ function BookingSuccessContent() {
                 )}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+      </dialog>
     </div>
   );
 }

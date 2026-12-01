@@ -1,0 +1,342 @@
+.salon-price { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.salon-photo {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  background: #35291e;
+  color: #efbc7f;
+}
+
+.salon-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.salon-photo-tool {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: .65rem;
+  inset-block-end: .65rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  aspect-ratio: 1;
+  border: 1px solid #a48057;
+  border-radius: 50%;
+  background: #201810;
+}
+
+.home-gallery { padding-block: clamp(2.75rem, 6vw, 5.5rem) 0; }
+.home-gallery .home-section-heading { margin-bottom: 1.5rem; }
+.home-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.5rem, 1.8vw, 1.15rem);
+}
+
+.home-photo-grid .salon-photo {
+  aspect-ratio: 1;
+  border: 1px solid #6b533b;
+  border-radius: .25rem;
+}
+
+.booking-photo-band {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  width: min(100%, 66rem);
+  margin: 0 auto clamp(1rem, 3vw, 1.75rem);
+}
+
+.booking-photo-band .salon-photo {
+  height: clamp(5rem, 15vw, 10rem);
+  border-radius: .75rem;
+}
+
+.booking-photo-single {
+  width: min(100%, 35rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.booking-photo-single .salon-photo { height: clamp(6rem, 20vw, 11rem); }
+.booking-photo-single img { object-position: center 48%; }
+.booking-shell.appointment-page, .booking-shell.confirmation-page, .cancel-appointment {
+  --booking-primary: #51321f;
+  --booking-ring: #865328;
+  --booking-accent: #ca995b;
+  --booking-background: #f7efe3;
+  --booking-card: #fffcf7;
+  --booking-border: #ddcbb7;
+  --booking-foreground: color-mix(in srgb, var(--booking-primary) 72%, black);
+  --booking-muted: color-mix(in srgb, var(--booking-background) 80%, var(--booking-card));
+  --booking-muted-foreground: color-mix(in srgb, var(--booking-primary) 84%, var(--booking-card));
+}
+
+.appointment-page .booking-panel {
+  box-shadow: 0 .75rem 1.6rem #3f2a1310;
+}
+
+.appointment-page .booking-panel .booking-step {
+  color: #ffe3bc;
+  background: #523522;
+  border-color: #523522;
+}
+
+.appointment-page .appointment-summary {
+  border-top-width: 3px;
+  background: #fffaf1;
+}
+
+.appointment-page .booking-choice { min-height: 44px; }
+.appointment-form .booking-validation { grid-column: 1 / -1; }
+.appointment-form .booking-validation:focus { outline: 2px solid var(--booking-ring); outline-offset: 3px; }
+.cancel-appointment { background: var(--booking-background); color: var(--booking-foreground); }
+.cancel-appointment h1 { font: 600 clamp(1.6rem, 5vw, 2.5rem)/1.1 'Playfair Display', Georgia, serif; }
+.cancel-appointment .booking-photo-single .salon-photo { height: clamp(6rem, 24vw, 10rem); }
+.cancel-appointment :is(.text-brand-900, .text-brand-700, .text-brand-600, .text-brand-500) { color: var(--booking-primary); }
+.cancel-appointment .border-brand-100 { border-color: var(--booking-border); }
+.cancel-appointment .bg-white { background: var(--booking-card); }
+.cancel-appointment a.bg-brand-50 { min-height: 44px; background: var(--booking-muted); }
+.cancel-appointment a.bg-brand-50:hover { background: var(--booking-card); }
+
+.salon-admin .admin-visual {
+  padding: clamp(.65rem, 2vw, 1.5rem) clamp(1rem, 3vw, 2rem) 0;
+}
+
+.admin-visual .salon-photo {
+  height: clamp(3.5rem, 9vw, 7rem);
+  border: 1px solid #5b4230;
+  border-radius: .65rem;
+}
+
+.admin-visual .salon-photo img { object-position: 50% 48%; }
+.admin-visual .salon-photo-tool { inset-block: 50% auto; translate: 0 -50%; }
+.salon-admin .admin-main header:not(.admin-dashboard-header) {
+  background: #fffcf7;
+  border-bottom-color: #dac8b5;
+}
+
+.salon-admin .admin-dashboard-header {
+  margin-top: clamp(.5rem, 1.4vw, 1rem);
+}
+
+.salon-admin .admin-main :is(.bg-white.border-brand-100, .admin-dialog-panel) {
+  box-shadow: 0 .4rem 1rem #4a321310;
+}
+
+.salon-admin .admin-main :is(input, select, textarea):focus-visible {
+  outline-color: #865328;
+}
+
+.salon-admin .admin-main .admin-login-mark {
+  background: #392719;
+  color: #efbc7f;
+}
+
+.salon-admin .admin-login button[type='submit'] { background: #513522; }
+.salon-admin .admin-login button[type='submit']:hover:not(:disabled) { background: #744b2c; }
+
+@media (max-width: 57.99rem) {
+  .salon-admin .admin-main .admin-login { min-height: auto; }
+}
+
+@media (min-width: 38rem) {
+  .home-photo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 58rem) {
+  .home-photo-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+  .salon-admin .admin-main:has(.admin-login) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+    padding-inline: clamp(1rem, 5vw, 4rem);
+  }
+
+  .admin-main:has(.admin-login) .admin-visual { padding: 0; }
+  .admin-main:has(.admin-login) .salon-photo { height: min(72vh, 38rem); }
+  .admin-main:has(.admin-login) .salon-photo-tool {
+    inset-block: auto 1rem;
+    inset-inline-end: 1rem;
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .booking-shell.appointment-page .booking-enter { animation-name: salon-panel-entrance; }
+
+  .booking-photo-band .salon-photo, .admin-visual .salon-photo {
+    animation: salon-photo-entrance .65s both cubic-bezier(.2, .75, .25, 1);
+  }
+
+  .booking-photo-band .salon-photo:nth-child(2) { animation-delay: .075s; }
+  .booking-photo-band .salon-photo:nth-child(3) { animation-delay: .15s; }
+  .booking-photo-band .salon-photo img, .admin-visual .salon-photo img {
+    animation: salon-photo-zoom 1.8s ease-out both;
+  }
+
+  .salon-photo-tool svg { animation: salon-tool-entrance .65s .18s both cubic-bezier(.2, .75, .25, 1); }
+  .admin-nav-link svg { transition: transform .2s ease; }
+  .admin-nav-link:is(:hover, :focus-visible) svg { transform: translateY(-2px) rotate(-7deg); }
+  .home-photo-grid .salon-photo img { transition: transform .45s cubic-bezier(.2, .75, .25, 1); }
+  .home-photo-grid .salon-photo:hover img { transform: scale(1.09); }
+
+  @supports (animation-timeline: view()) {
+    .home-photo-grid li {
+      animation: salon-photo-entrance linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes salon-panel-entrance {
+  from { opacity: .85; translate: 0 .45rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes salon-photo-entrance {
+  from { opacity: .7; transform: translateY(.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes salon-photo-zoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes salon-tool-entrance {
+  from { opacity: .5; transform: rotate(-38deg) scale(.8); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+@media print {
+  .salon-admin .admin-visual { display: none; }
+}
+
+html:has(.service-preview[open]), body:has(.service-preview[open]) { overflow: hidden; }
+.service-preview {
+  position: fixed;
+  width: min(calc(100% - 1rem), 32rem);
+  max-height: 90vh;
+  margin: auto auto 0;
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid var(--booking-border, var(--home-line));
+  border-radius: 1rem 1rem 0 0;
+  background: var(--booking-card, var(--home-light));
+  color: var(--booking-primary, var(--home-dark));
+}
+.service-preview::backdrop { background: color-mix(in srgb, var(--home-dark, var(--booking-primary)) 74%, transparent); }
+.service-preview .salon-photo { height: clamp(9rem, 38vw, 16rem); }
+.service-preview .salon-photo img { object-position: center 40%; }
+.service-preview-close {
+  position: absolute;
+  top: .6rem;
+  right: .6rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--booking-card, var(--home-light));
+}
+.service-preview-copy { display: grid; gap: .75rem; padding: clamp(1rem, 4vw, 1.6rem); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.service-preview-copy h2 { font: 600 1.85rem/1.15 var(--booking-display, var(--home-display)); }
+.service-preview-meta { display: flex; gap: 1rem; align-items: center; }
+.service-preview .salon-price { white-space: nowrap; }
+.service-preview :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (min-width: 42rem) {
+  .service-preview { margin: auto; border-radius: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .service-preview {
+    opacity: 0;
+    transform: translateY(.8rem) scale(.99);
+    transition: opacity .22s, transform .22s, display .22s allow-discrete, overlay .22s allow-discrete;
+  }
+  .service-preview[open] { opacity: 1; transform: none; }
+  .service-preview::backdrop { opacity: 0; transition: opacity .22s, display .22s allow-discrete, overlay .22s allow-discrete; }
+  .service-preview[open]::backdrop { opacity: 1; }
+  .service-preview[open] .salon-photo { animation: salon-photo-entrance .3s both; }
+  @starting-style {
+    .service-preview[open] { opacity: 0; transform: translateY(.8rem) scale(.99); }
+    .service-preview[open]::backdrop { opacity: 0; }
+  }
+}
+
+.booking-shell.confirmation-page .confirmation-reference {
+  background: var(--booking-primary);
+  color: var(--booking-primary-foreground);
+  border-bottom: 2px dashed var(--booking-accent);
+}
+.confirmation-page .confirmation-reference :is(.booking-label, .confirmation-code) { color: inherit; }
+.confirmation-page .confirmation-reference .confirmation-status {
+  background: var(--booking-card);
+  color: var(--booking-primary);
+}
+.confirmation-page .confirmation-reference .confirmation-status[data-cancelled='true'] { color: var(--booking-destructive); }
+.confirmation-page .confirmation-payment {
+  padding: .65rem .85rem;
+  background: var(--booking-muted);
+  border-radius: .65rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirmation-page .confirmation-ticket { animation: salon-photo-entrance .5s ease-out both; }
+  .confirmation-page .confirmation-seal svg { animation: salon-tool-entrance .45s .1s both ease-out; }
+  .confirmation-page .confirmation-check {
+    stroke-dasharray: 1;
+    animation: salon-check-draw .38s .25s cubic-bezier(.2,.72,.25,1) both;
+  }
+}
+
+@keyframes salon-check-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .service-preview {
+    transition: opacity .32s, transform .32s, display .32s allow-discrete, overlay .32s allow-discrete;
+  }
+  .service-preview::backdrop { transition: opacity .32s; }
+  .service-preview[open][data-preview-closing='true'] { opacity: 0; transform: translateY(.8rem) scale(.99); }
+  .service-preview[open][data-preview-closing='true']::backdrop { opacity: 0; }
+  .service-preview[open] .salon-photo { animation: salon-preview-mask .42s cubic-bezier(.2,.72,.26,1) both; }
+  .service-preview[open] .service-preview-copy > * { animation: salon-panel-entrance .4s .035s ease-out both; }
+  .service-preview[open] .service-preview-copy > :nth-child(2) { animation-delay: .09s; }
+  .service-preview[open] .service-preview-copy > :nth-child(3) { animation-delay: .14s; }
+  .service-preview[open] .service-preview-copy > :nth-child(4) { animation-delay: .19s; }
+  .service-preview :is(.booking-primary,.home-button), .wizard-bar .booking-primary {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .service-preview :is(.booking-primary,.home-button)::after, .wizard-bar .booking-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(112deg, transparent 37%, #ffeaba45 50%, transparent 63%) 110% 0 / 240% 100% no-repeat;
+  }
+  .service-preview :is(.booking-primary,.home-button):is(:hover,:focus-visible)::after,
+  .wizard-bar .booking-primary:not(:disabled):is(:hover,:focus-visible)::after { animation: salon-button-shimmer .75s ease; }
+  .confirmation-page .confirmation-ticket { position: relative; isolation: isolate; overflow: hidden; }
+  .confirmation-page .confirmation-ticket::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(113deg, transparent 37%, #ffe6a34f 50%, transparent 63%) 110% 0 / 240% 100% no-repeat;
+    animation: salon-button-shimmer 1.35s .35s ease both;
+  }
+  .confirmation-page .confirmation-details > :nth-child(2) { animation-delay: .09s; }
+  .confirmation-page .confirmation-details > :nth-child(3) { animation-delay: .16s; }
+  .confirmation-page .confirmation-details > :nth-child(4) { animation-delay: .23s; }
+  .confirmation-page .confirmation-details > :nth-child(5) { animation-delay: .3s; }
+}
+@keyframes salon-preview-mask { from { clip-path: inset(0 0 12% 0); opacity: .66; } to { clip-path: inset(0); opacity: 1; } }
+@keyframes salon-button-shimmer { to { background-position: -105% 0; } }
