@@ -48,7 +48,7 @@ export default function ServicePreview({ service, onClose, children }: {
           <button type="button" className="service-preview-close" aria-label="Close service preview" onClick={closePreview}>
             <X size={20} aria-hidden="true" />
           </button>
-          <SalonPhoto key={service.id} photo={servicePhoto(service.name)} eager />
+          <SalonPhoto key={service.id} photo={servicePhoto(service.name, service.catalogue_photo)} eager />
           <div className="service-preview-copy">
             <h2 id="service-preview-title">{service.name}</h2>
             <p>{service.description}</p>

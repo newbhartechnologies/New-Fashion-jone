@@ -1,10 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
+import { posterService } from '@/lib/service-catalogue';
 
 export const salonPhotos = {
   'layered-haircut': 'A stylist trimming a woman’s shoulder-length hair',
   haircut: 'A barber shaping a haircut',
   blowout: 'A stylist using a round brush to blow-dry a woman’s hair',
   beard: 'A precision beard trim',
+  'haircut-beard': 'A client with a fresh tapered haircut and a precisely shaped beard',
   'unisex-studio': 'Stylists working with clients at two salon chairs',
   'warm-towel-facial': 'A woman receiving a warm towel facial',
   facial: 'A warm towel facial',
@@ -17,12 +19,34 @@ export const salonPhotos = {
   comb: 'A barber combing a textured cut',
   'wash-station': 'A salon wash station',
   entrance: 'A walnut salon entrance',
+  color: 'A stylist applying hair colour with a tint brush',
+  spa: 'A salon hair treatment with steam',
+  straightening: 'A stylist straightening a section of hair',
+  conditioning: 'A stylist applying conditioner to wet hair',
+  shaving: 'A barber shaving a lathered cheek',
+  highlights: 'Brunette hair with dimensional highlights',
+  shampoo: 'Hair being rinsed at a salon basin',
+  oil: 'A dropper applying oil to the scalp',
+  detanning: 'An esthetician applying a face mask',
+  pedicure: 'A technician providing a pedicure',
+  threading: 'A beautician shaping an eyebrow with thread',
+  waxing: 'A technician applying a wax strip to a forearm',
+  manicure: 'A technician applying nail polish',
+  massage: 'A client receiving a face massage',
 } as const;
 
 export type SalonPhotoName = keyof typeof salonPhotos;
 type SalonPhotoSource = SalonPhotoName | 'unisex-haircut';
 
-export function servicePhoto(name: string): SalonPhotoSource {
+export function isSalonPhoto(photo: unknown): photo is SalonPhotoName {
+  return typeof photo === 'string' && Object.hasOwn(salonPhotos, photo);
+}
+
+export function servicePhoto(name: string, customPhoto?: string | null): SalonPhotoSource {
+  if (isSalonPhoto(customPhoto)) return customPhoto;
+  const entry = posterService(name);
+  if (entry) return entry.photo;
+  if (/^hair\s*cut\s*(?:\+|&|and)\s*beard$/i.test(name.trim())) return 'haircut-beard';
   if (/beard|shav/i.test(name)) return 'beard';
   if (/facial|skin|face/i.test(name)) return 'warm-towel-facial';
   if (/blow[ -]?(dry|out)|styl(?:e|ing)/i.test(name)) return 'blowout';

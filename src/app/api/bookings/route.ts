@@ -98,6 +98,8 @@ export async function POST(req: NextRequest) {
       appointment_date,
       start_time,
       notes: typeof notes === 'string' ? notes.trim().slice(0, 1000) : undefined,
+      coupon: typeof body.coupon === 'string' ? body.coupon.trim().toUpperCase().slice(0, 32) : undefined,
+      expected_quote: body.expected_quote && typeof body.expected_quote === 'object' ? body.expected_quote : undefined,
     });
 
     return NextResponse.json(
@@ -117,6 +119,10 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     const closed = storeClosedResponse(error);
     if (closed) return closed;
+    if (error instanceof Error && 'quote' in error) {
+      return NextResponse.json({ success: false, code: 'PRICE_CHANGED', quote: error.quote, error: error.message },
+        { status: 409, headers: { 'Cache-Control': 'no-store' } });
+    }
     const fields = error && typeof error === 'object'
       ? error as Partial<Record<'code' | 'message' | 'details' | 'hint', unknown>>
       : {};
@@ -125,7 +131,7 @@ export async function POST(req: NextRequest) {
     const isCapacityConflict = isBookingCapacityConflict(error);
     const status = isDuplicate || isCapacityConflict
       ? 409
-      : /^(SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|BOOKING_DATE_OUT_OF_RANGE):/.test(message)
+      : /^(SLOT_BLOCKED|PAST_TIME_SLOT|SLOT_IN_BREAK|INVALID_SLOT|INVALID_SERVICE|INVALID_COUPON|BOOKING_DATE_OUT_OF_RANGE|OFFER_EXPIRED):/.test(message)
       ? 400
       : 500;
 
@@ -145,7 +151,8 @@ export async function POST(req: NextRequest) {
       ? 'This phone number already has a confirmed booking for this time. Choose another time or use the existing booking.'
       : status === 500 ? 'Failed to complete booking' : message;
     return NextResponse.json(
-      { success: false, error: customerMessage, code: isCapacityConflict ? 'SLOT_FULL' : undefined, diagnostics },
+      { success: false, error: customerMessage.replace(/^(OFFER_EXPIRED|INVALID_COUPON): /, ''), code: isCapacityConflict ? 'SLOT_FULL'
+        : message.startsWith('OFFER_EXPIRED:') ? 'OFFER_EXPIRED' : undefined, diagnostics },
       { status, headers: { 'Cache-Control': 'no-store' } }
     );
   }

@@ -22,7 +22,7 @@ import {
 import { getDatabase } from './supabase';
 import { publicClosures, salonStatus } from './store-closures';
 
-const bookingSelect = 'id, booking_reference, customer_id, service_id, appointment_date, start_time, end_time, status, notes, created_at, updated_at, selected_services, customer:customers(*), service:services(*)';
+const bookingSelect = 'id, booking_reference, customer_id, service_id, appointment_date, start_time, end_time, status, notes, created_at, updated_at, selected_services, offer_pricing, customer:customers(*), service:services(*)';
 
 function getLocalDataFile() {
   const file = process.env.SALON_LOCAL_DATA_FILE;
@@ -222,8 +222,8 @@ export async function getAllServices(): Promise<Service[]> {
 export async function saveService(service: Partial<Service>): Promise<Service> {
   const client = getDatabase();
   if (client) {
-    const { id, name, description, price, duration_minutes, is_active } = service;
-    const fields = { name, description, price, duration_minutes, is_active };
+    const { id, name, description, price, duration_minutes, is_active, catalogue_category, catalogue_photo } = service;
+    const fields = { name, description, price, duration_minutes, is_active, catalogue_category, catalogue_photo };
     const query = id ? client.from('services').update(fields).eq('id', id).is('deleted_at', null) : client.from('services').insert(fields);
     return (await query.select().single().throwOnError()).data;
   }
@@ -252,6 +252,8 @@ export async function saveService(service: Partial<Service>): Promise<Service> {
       duration_minutes: Number(service.duration_minutes) || 30,
       price: Number(service.price) || 0,
       is_active: service.is_active !== undefined ? service.is_active : true,
+      catalogue_category: service.catalogue_category,
+      catalogue_photo: service.catalogue_photo,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -757,7 +759,7 @@ function withSelectedServices(booking: Booking | null): Booking | null {
     service: {
       ...services[0],
       name: services.map((service) => service.name).join(', '),
-      price: services.reduce((total, service) => total + service.price, 0),
+      price: booking.offer_pricing ? booking.offer_pricing.final / 100 : services.reduce((total, service) => total + service.price, 0),
       duration_minutes: services.reduce((total, service) => total + service.duration_minutes, 0),
     },
   };
@@ -780,7 +782,7 @@ export async function bookAppointment(request: BookingRequest): Promise<{
     if (isValidBookingDate(request.appointment_date)) await ensureDatabaseSchedule(client, request.appointment_date);
     const cancellationToken = generateToken();
     const reference = generateBookingReference();
-    const { data } = await client.rpc('book_appointment_atomic', {
+    const { data } = await client.rpc('book_salon_with_quote', {
       p_full_name: request.full_name,
       p_phone: request.phone,
       p_service_ids: serviceIds,
@@ -789,13 +791,19 @@ export async function bookAppointment(request: BookingRequest): Promise<{
       p_booking_ref: reference,
       p_token_hash: hashToken(cancellationToken),
       p_notes: request.notes ?? null,
+      p_coupon: request.coupon ?? null,
+      p_expected: request.expected_quote ?? null,
     }).throwOnError();
+    if (data.quote) {
+      throw Object.assign(new Error('The booking price has changed. Review the updated total before confirming.'), { quote: data.quote });
+    }
     const booking: Booking = {
       id: data.booking_id,
       booking_reference: reference,
       customer_id: data.customer_id,
       service_id: serviceIds[0],
       selected_services: data.selected_services,
+      offer_pricing: data.offer_pricing,
       appointment_date: data.appointment_date,
       start_time: data.start_time,
       end_time: data.end_time,

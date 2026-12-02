@@ -3,25 +3,29 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
-  Scissors,
   Plus,
   ArrowLeft,
   Clock,
-  Sparkles,
   CheckCircle2,
   XCircle,
   Edit2,
   Trash2,
   Loader2,
   Save,
+  X,
 } from 'lucide-react';
 import { Service } from '@/types';
+import SalonPhoto, { salonPhotos, servicePhoto } from '@/components/SalonPhoto';
+import { catalogueCategories, posterService, posterServices, serviceCategory } from '@/lib/service-catalogue';
 
 export default function AdminServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const editorDialog = useRef<HTMLDialogElement>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [listError, setListError] = useState('');
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
   const [deleteError, setDeleteError] = useState('');
@@ -33,6 +37,12 @@ export default function AdminServicesPage() {
   useEffect(() => {
     if (serviceToDelete && !deleteDialog.current?.open) deleteDialog.current?.showModal();
   }, [serviceToDelete]);
+
+  useEffect(() => {
+    const dialog = editorDialog.current;
+    if (showModal && dialog && !dialog.open) dialog.showModal();
+    if (!showModal && dialog?.open) dialog.close();
+  }, [showModal]);
 
   async function handleDelete() {
     if (!serviceToDelete || isDeleting) return;
@@ -57,21 +67,25 @@ export default function AdminServicesPage() {
   // Form inputs
   const [formName, setFormName] = useState('');
   const [formDesc, setFormDesc] = useState('');
-  const [formPrice, setFormPrice] = useState('250');
-  const [formDuration, setFormDuration] = useState('30');
+  const [formPrice, setFormPrice] = useState('');
+  const [formDuration, setFormDuration] = useState('');
   const [formIsActive, setFormIsActive] = useState(true);
+  const [formCategory, setFormCategory] = useState('');
+  const [formPhoto, setFormPhoto] = useState('');
 
   const loadServices = async () => {
     try {
       setIsLoading(true);
+      setListError('');
       const res = await fetch('/api/services?all=true');
       const data = await res.json();
       if (data.success) {
         const loaded: Service[] = data.services || [];
         setServices(loaded.filter(service => !deletedServiceIds.current.has(service.id)));
-      }
+      } else throw new Error(data.error);
     } catch (e) {
       console.error('Failed to load services', e);
+      setListError('Could not load the service list. Try again.');
     } finally {
       setIsLoading(false);
     }
@@ -81,45 +95,59 @@ export default function AdminServicesPage() {
     loadServices();
   }, []);
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = (entry?: typeof posterServices[number]) => {
     setEditingService(null);
-    setFormName('');
-    setFormDesc('');
-    setFormPrice('250');
-    setFormDuration('30');
-    setFormIsActive(true);
+    setFormError('');
+    setFormName(entry?.name ?? '');
+    setFormDesc(entry?.description ?? '');
+    setFormPrice('');
+    setFormDuration('');
+    setFormCategory('');
+    setFormPhoto('');
+    setFormIsActive(!entry);
     setShowModal(true);
   };
 
   const handleOpenEdit = (s: Service) => {
     setEditingService(s);
+    setFormError('');
     setFormName(s.name);
     setFormDesc(s.description || '');
     setFormPrice(String(s.price));
     setFormDuration(String(s.duration_minutes));
     setFormIsActive(s.is_active);
+    setFormCategory(s.catalogue_category ?? '');
+    setFormPhoto(s.catalogue_photo ?? '');
     setShowModal(true);
   };
 
   const handleToggleActive = async (s: Service) => {
     try {
-      await fetch('/api/services', {
+      const response = await fetch('/api/services', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: s.id, is_active: !s.is_active }),
       });
+      if (!response.ok) throw new Error('Could not update service availability.');
       await loadServices();
     } catch (e) {
       console.error('Failed to toggle status', e);
+      setListError('Could not update service availability. Try again.');
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formPrice || !formDuration) return;
+    const poster = posterService(formName);
+    if (poster && services.some(service => service.id !== editingService?.id && posterService(service.name) === poster)) {
+      setFormError('This poster service already exists. Edit the existing service to preserve its booking history.');
+      return;
+    }
 
     try {
       setIsSaving(true);
+      setFormError('');
       const method = editingService ? 'PUT' : 'POST';
       const body: any = {
         name: formName.trim(),
@@ -127,6 +155,8 @@ export default function AdminServicesPage() {
         price: Number(formPrice),
         duration_minutes: Number(formDuration),
         is_active: formIsActive,
+        ...(formCategory || editingService?.catalogue_category ? { catalogue_category: formCategory || null } : {}),
+        ...(formPhoto || editingService?.catalogue_photo ? { catalogue_photo: formPhoto || null } : {}),
       };
       if (editingService) {
         body.id = editingService.id;
@@ -142,9 +172,10 @@ export default function AdminServicesPage() {
       if (data.success) {
         setShowModal(false);
         await loadServices();
-      }
+      } else setFormError(data.error || 'Could not save this service.');
     } catch (e) {
       console.error('Save failed', e);
+      setFormError('Could not save this service. Try again.');
     } finally {
       setIsSaving(false);
     }
@@ -170,7 +201,7 @@ export default function AdminServicesPage() {
         <button
           type="button"
           ref={addButton}
-          onClick={handleOpenAdd}
+          onClick={() => handleOpenAdd()}
           className="py-1.5 px-3 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-soft flex items-center gap-1 transition-all"
         >
           <Plus className="w-4 h-4" />
@@ -179,6 +210,7 @@ export default function AdminServicesPage() {
       </header>
 
       <div className="grid gap-3 px-5 pt-4 lg:grid-cols-2">
+        {listError && <p className="col-span-full rounded-lg p-3 text-sm text-red-700" role="alert">{listError} <button className="underline" type="button" onClick={loadServices}>Retry</button></p>}
         {isLoading ? (
           <div className="col-span-full flex items-center justify-center py-16 text-brand-600">
             <Loader2 className="w-6 h-6 animate-spin" />
@@ -202,7 +234,9 @@ export default function AdminServicesPage() {
                       service.is_active ? 'bg-brand-50 text-brand-600' : 'bg-gray-100 text-gray-400'
                     }`}
                   >
-                    <Scissors className="w-5 h-5" />
+                    <div className="h-10 w-10 overflow-hidden rounded-xl [&>.salon-photo]:h-full">
+                      <SalonPhoto photo={servicePhoto(service.name, service.catalogue_photo)} decorative />
+                    </div>
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -217,6 +251,7 @@ export default function AdminServicesPage() {
                         {service.is_active ? 'Active' : 'Disabled'}
                       </span>
                     </div>
+                    <p className="text-xs text-gray-500 mt-0.5">{serviceCategory(service)}</p>
                     <p className="text-xs text-gray-500 mt-0.5">{service.description}</p>
                     <div className="flex items-center gap-3 mt-2 text-xs font-semibold text-gray-600">
                       <span className="flex items-center gap-1 text-gray-500">
@@ -272,6 +307,19 @@ export default function AdminServicesPage() {
         )}
       </div>
 
+      {!isLoading && !listError && posterServices.some(entry => !services.some(service => posterService(service.name) === entry)) && (
+        <section className="mx-5 mt-6 rounded-2xl border border-brand-100 bg-white p-4">
+          <h2 className="text-lg font-bold">Poster services to configure</h2>
+          <p className="mt-1 text-sm text-gray-600">Set the price and duration before making a service bookable.</p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">{posterServices
+            .filter(entry => !services.some(service => posterService(service.name) === entry))
+            .map(entry => <li key={entry.name} className="flex items-center justify-between gap-2 border-t border-brand-100 text-sm">
+              <span>{entry.name}</span><button className="min-h-11 p-2 font-semibold text-brand-700" type="button"
+                aria-label={`Configure ${entry.name}`} onClick={() => handleOpenAdd(entry)}>Configure</button>
+            </li>)}</ul>
+        </section>
+      )}
+
       <dialog
         ref={deleteDialog}
         aria-labelledby="delete-service-title"
@@ -296,29 +344,34 @@ export default function AdminServicesPage() {
       </dialog>
 
       {/* ADD / EDIT MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-brand-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-fadeIn">
+      <dialog ref={editorDialog} aria-labelledby="service-editor-title" onClose={() => setShowModal(false)}
+        onCancel={event => { if (isSaving) event.preventDefault(); }}
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl shadow-elevated backdrop:bg-black/55">
+        {showModal && (
           <form
             onSubmit={handleSave}
-            className="admin-dialog-panel w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-elevated sm:p-6"
+            className="space-y-4 p-5 sm:p-6"
           >
             <div className="flex items-center justify-between pb-2 border-b border-brand-50">
-              <h3 className="font-black text-base text-brand-900">
+              <h2 id="service-editor-title" className="font-black text-base text-brand-900">
                 {editingService ? 'Edit Service' : 'Add New Service'}
-              </h3>
+              </h2>
               <button
                 type="button"
+                aria-label="Close service editor"
+                disabled={isSaving}
                 onClick={() => setShowModal(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500"
+                className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"
               >
-                ✕
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Service Name</label>
+                <label htmlFor="admin-service-name" className="block font-semibold text-gray-700 mb-1">Service Name</label>
                 <input
+                  id="admin-service-name"
                   type="text"
                   required
                   placeholder="e.g. Hair Cut & Wash"
@@ -329,8 +382,9 @@ export default function AdminServicesPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Description</label>
+                <label htmlFor="admin-service-description" className="block font-semibold text-gray-700 mb-1">Description</label>
                 <input
+                  id="admin-service-description"
                   type="text"
                   placeholder="Short description of the treatment"
                   value={formDesc}
@@ -339,13 +393,33 @@ export default function AdminServicesPage() {
                 />
               </div>
 
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1 font-semibold text-gray-700">Category
+                  <select className="rounded-xl border border-brand-200 p-2" value={formCategory} onChange={event => setFormCategory(event.target.value)}>
+                    <option value="">Default category</option>
+                    {catalogueCategories.map(category => <option key={category}>{category}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1 font-semibold text-gray-700">Catalogue photo
+                  <select className="rounded-xl border border-brand-200 p-2" value={formPhoto} onChange={event => setFormPhoto(event.target.value)}>
+                    <option value="">Default photo</option>
+                    {Object.entries(salonPhotos).map(([photo, description]) => <option key={photo} value={photo}>{description}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="aspect-video max-w-40 overflow-hidden rounded-lg [&>.salon-photo]:h-full">
+                <SalonPhoto photo={servicePhoto(formName, formPhoto)} />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Price (₹)</label>
+                  <label htmlFor="admin-service-price" className="block font-semibold text-gray-700 mb-1">Price (₹)</label>
                   <input
+                    id="admin-service-price"
                     type="number"
                     required
                     min="0"
+                    step="0.01"
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
                     className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900 font-bold"
@@ -353,12 +427,13 @@ export default function AdminServicesPage() {
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Duration (Mins)</label>
+                  <label htmlFor="admin-service-duration" className="block font-semibold text-gray-700 mb-1">Duration (Mins)</label>
                   <input
+                    id="admin-service-duration"
                     type="number"
                     required
-                    min="5"
-                    step="5"
+                    min="1"
+                    step="1"
                     value={formDuration}
                     onChange={(e) => setFormDuration(e.target.value)}
                     className="w-full px-3 py-2 bg-brand-50/50 border border-brand-200 rounded-xl text-gray-900"
@@ -380,6 +455,7 @@ export default function AdminServicesPage() {
               </div>
             </div>
 
+            {formError && <p role="alert" className="rounded-lg p-2 text-sm text-red-700">{formError}</p>}
             <button
               type="submit"
               disabled={isSaving}
@@ -395,8 +471,8 @@ export default function AdminServicesPage() {
               )}
             </button>
           </form>
-        </div>
-      )}
+        )}
+      </dialog>
     </div>
   );
 }

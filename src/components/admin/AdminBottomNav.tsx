@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUpRight, CalendarCheck, CalendarX, Clock, LayoutDashboard, MoreHorizontal, QrCode, Scissors, Settings, Users } from 'lucide-react';
+import { ArrowUpRight, CalendarCheck, CalendarX, Clock, Gift, LayoutDashboard, MoreHorizontal, PanelLeftClose, PanelLeftOpen, QrCode, Scissors, Settings, Users } from 'lucide-react';
+import { useState } from 'react';
+import SalonBrand from '../SalonBrand';
 
 const operations = [
   { label: 'Overview', href: '/admin', icon: LayoutDashboard },
@@ -12,6 +14,7 @@ const operations = [
 ];
 const salonTools = [
   { label: 'Services', href: '/admin/services', icon: Scissors },
+  { label: 'Offers & Promotions', href: '/admin/offers', icon: Gift },
   { label: 'Store closures', href: '/admin/store-closures', icon: CalendarX },
   { label: 'Booking QR', href: '/admin/qr', icon: QrCode },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
@@ -54,16 +57,20 @@ export function AdminWorkspaceBar() {
 
 export default function AdminBottomNav() {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
   if (pathname === '/admin/login') return null;
 
   return (
-    <nav aria-label="Admin navigation" className="admin-nav bottom-nav-safe z-40">
+    <nav aria-label="Admin navigation" className="admin-nav bottom-nav-safe z-40" data-collapsed={collapsed}>
       <div className="admin-nav-mobile"><NavigationLinks items={[...operations, more]} pathname={pathname} mobile /></div>
       <div className="admin-nav-desktop">
         <Link href="/admin" className="admin-workspace-brand">
-          <span className="admin-workspace-mark"><Scissors size={22} aria-hidden="true" /></span>
-          <span>New Fashion Jone<small>Salon admin</small></span>
+          <SalonBrand variant="square" wordmark={!collapsed} />
         </Link>
+        <button type="button" className="admin-nav-toggle" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>
+          {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+        </button>
         <div className="admin-nav-group">
           <span className="admin-nav-group-label">Operations</span>
           <NavigationLinks items={operations} pathname={pathname} />

@@ -1,3 +1,5 @@
+import type { Quote } from '@/lib/offers';
+
 export type BookingStatus = 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 
 export interface Service {
@@ -7,6 +9,8 @@ export interface Service {
   duration_minutes: number;
   price: number;
   is_active: boolean;
+  catalogue_category?: string | null;
+  catalogue_photo?: string | null;
   deleted_at?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -55,6 +59,7 @@ export interface Booking {
   created_at?: string;
   updated_at?: string;
   selected_services?: Service[] | null;
+  offer_pricing?: Quote | null;
   paid_at?: string | null;
   paid_amount?: number | null;
   deleted_at?: string | null;
@@ -107,6 +112,8 @@ export type BookingRequest = {
   start_time: string;
   end_time?: string;
   notes?: string;
+  coupon?: string;
+  expected_quote?: Quote;
 } & ({ service_id: string; service_ids?: never } | { service_ids: string[]; service_id?: never });
 
 export interface SlotAvailabilitySummary {

@@ -71,12 +71,12 @@
 .booking-photo-single .salon-photo { height: clamp(6rem, 20vw, 11rem); }
 .booking-photo-single img { object-position: center 48%; }
 .booking-shell.appointment-page, .booking-shell.confirmation-page, .cancel-appointment {
-  --booking-primary: #51321f;
-  --booking-ring: #865328;
-  --booking-accent: #ca995b;
-  --booking-background: #f7efe3;
-  --booking-card: #fffcf7;
-  --booking-border: #ddcbb7;
+  --booking-primary: var(--luxury-black);
+  --booking-ring: #80551f;
+  --booking-accent: var(--royal-gold);
+  --booking-background: var(--luxury-ivory);
+  --booking-card: #fffdf8;
+  --booking-border: #d9cbb0;
   --booking-foreground: color-mix(in srgb, var(--booking-primary) 72%, black);
   --booking-muted: color-mix(in srgb, var(--booking-background) 80%, var(--booking-card));
   --booking-muted-foreground: color-mix(in srgb, var(--booking-primary) 84%, var(--booking-card));

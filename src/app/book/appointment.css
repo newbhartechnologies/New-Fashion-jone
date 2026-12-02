@@ -117,12 +117,19 @@
   margin-bottom: 0;
 }
 .wizard-dismiss { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
-.wizard-service[data-photo='haircut'] { --wizard-service-image: url('/salon/haircut.webp'); }
-.wizard-service[data-photo='beard'] { --wizard-service-image: url('/salon/beard.webp'); }
-.wizard-service[data-photo='layered-haircut'] { --wizard-service-image: url('/salon/layered-haircut.webp'); }
-.wizard-service[data-photo='blowout'] { --wizard-service-image: url('/salon/blowout.webp'); }
-.wizard-service[data-photo='warm-towel-facial'] { --wizard-service-image: url('/salon/warm-towel-facial.webp'); }
-.wizard-service[data-photo='salon-chair'] { --wizard-service-image: url('/salon/salon-chair.webp'); }
+.wizard-service-filters { display: grid; gap: .4rem; }
+.wizard-service-filters label, .wizard-selection h3 { font-weight: 700; }
+.wizard-service-filters .booking-input { width: min(100%, 24rem); }
+.wizard-service-filters .premium-filters { margin-block: .4rem 1rem; }
+.wizard-selection { margin: 0 0 1.2rem; }
+.wizard-selection ul { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .45rem; }
+.wizard-selection li { display: flex; align-items: center; padding-left: .75rem; border: 1px solid var(--booking-border); border-radius: 2rem; background: var(--booking-card); }
+.wizard-selection button { display: grid; place-items: center; width: 44px; height: 44px; }
+.appointment-page .wizard-service[data-selected='true'] .wizard-service-copy { color: var(--luxury-ivory); background: var(--deep-black); }
+.appointment-page .wizard-service[data-selected='true'] .wizard-service-copy p { color: var(--luxury-ivory); }
+.appointment-page .wizard-service[data-selected='true'] .wizard-service-meta strong,
+.appointment-page .wizard-service[data-selected='true'] .wizard-select { color: var(--champagne); }
+.appointment-page .wizard-service[data-selected='true'] .wizard-select { background: var(--luxury-black); }
 .wizard-service-copy { position: relative; isolation: isolate; overflow: hidden; }
 .wizard-service-copy::before {
   content: '';
@@ -130,13 +137,13 @@
   inset: 0;
   z-index: -1;
   opacity: 0;
-  background: linear-gradient(to right, var(--booking-muted) 25%, transparent), var(--wizard-service-image) center 64% / cover;
+  background: var(--wizard-service-image) center 54% / cover;
 }
 .wizard-service[data-photo='unisex-haircut'] .wizard-service-copy::before {
   background: url('/salon/haircut.webp') left center / 50% auto no-repeat,
     url('/salon/layered-haircut.webp') right center / 50% auto no-repeat;
 }
-.wizard-service[data-selected='true'] .wizard-service-copy::before { opacity: .13; }
+.wizard-service[data-selected='true'] .wizard-service-copy::before { opacity: .27; }
 
 @media (min-width: 42rem) {
   .wizard-service-grid { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }

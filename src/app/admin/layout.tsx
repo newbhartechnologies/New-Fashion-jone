@@ -1,6 +1,9 @@
 import AdminBottomNav, { AdminWorkspaceBar } from '@/components/admin/AdminBottomNav';
+import type { Metadata } from 'next';
 import '../studio.css';
 import './workspace.css';
+
+export const metadata: Metadata = { title: 'Salon Admin | New Fashion Jone', robots: { index: false, follow: false } };
 
 export default function AdminLayout({
   children,

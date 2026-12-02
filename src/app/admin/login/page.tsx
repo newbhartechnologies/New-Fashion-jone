@@ -3,7 +3,8 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Scissors } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import SalonBrand from '@/components/SalonBrand';
 import './login.css';
 
 function AdminLoginForm() {
@@ -55,9 +56,7 @@ function AdminLoginForm() {
       <div className="staff-login-masthead">
         <img src="/salon/salon-chair.webp" alt="" fetchPriority="high" />
         <div className="staff-login-brand">
-          <span className="staff-login-mark"><Scissors size={23} aria-hidden="true" /></span>
-          <p>New Fashion Jone</p>
-          <span>Salon &middot; Agarpara</span>
+          <SalonBrand variant="square" />
         </div>
       </div>
 

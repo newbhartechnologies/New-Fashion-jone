@@ -1,9 +1,14 @@
 'use client';
 
+import { OfferBadge } from '@/components/Offers';
+import { money } from '@/lib/offers';
+
 import { useEffect, useRef, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import SalonPhoto from '@/components/SalonPhoto';
+import SalonBrand from '@/components/SalonBrand';
+import { salonAddress } from '@/lib/salon-details';
 import '../../../styles.css';
 import confetti from 'canvas-confetti';
 import {
@@ -156,7 +161,8 @@ function BookingSuccessContent() {
   }
 
   const services = booking.selected_services?.length ? booking.selected_services : booking.service ? [booking.service] : [];
-  const amount = services.reduce((total, service) => total + service.price, 0);
+  const pricing = booking.offer_pricing;
+  const amount = pricing ? pricing.final / 100 : services.reduce((total, service) => total + service.price, 0);
   const duration = services.reduce((total, service) => total + service.duration_minutes, 0);
 
   return (
@@ -176,17 +182,20 @@ function BookingSuccessContent() {
         </div>
 
         <h1 className="booking-title mt-4">
-          {isCancelled ? 'Booking Cancelled' : 'Booking Confirmed!'}
+          {isCancelled ? 'Booking Cancelled' : 'You’re Booked!'}
         </h1>
         <p className="mt-2 max-w-sm mx-auto text-sm leading-relaxed text-[color:var(--booking-muted-foreground)]">
           {isCancelled
             ? 'This appointment has been cancelled.'
-            : 'Your chair is ready.'}
+            : 'Your next great look awaits.'}
         </p>
       </div>
 
       {/* Main Ticket / Booking Card */}
       <div className="confirmation-ticket">
+        <div className="confirmation-brand">
+          <SalonBrand variant="square" wordmark={false} />
+        </div>
         {/* Ticket Header */}
         <div className="confirmation-reference">
           <div>
@@ -210,14 +219,14 @@ function BookingSuccessContent() {
           {/* Salon Name */}
           <div className="confirmation-row">
             <span className="booking-label">Salon</span>
-            <span className="text-sm font-bold text-[color:var(--booking-foreground)]">New Fashion jone</span>
+            <SalonBrand />
           </div>
 
           {/* Customer Name */}
           <div className="confirmation-row">
             <span className="booking-label flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-[color:var(--booking-primary)]" />
-              Customer
+              Guest
             </span>
             <span className="text-sm font-bold text-[color:var(--booking-foreground)]">
               {booking?.customer?.full_name || 'Guest Customer'}
@@ -274,6 +283,11 @@ function BookingSuccessContent() {
 
           {services.length > 0 && !isCancelled && (
             <div className="confirmation-row confirmation-payment">
+              {pricing && pricing.discount > 0 && <div className="offer-booking-note">
+                <span>Original amount {money(pricing.original)}</span>
+                {pricing.applied.map(offer => <span key={offer.id} className="offer-green">{offer.title} · −{money(offer.discount)}</span>)}
+                <OfferBadge animate={false}>You saved {money(pricing.discount)}</OfferBadge>
+              </div>}
               <span className="booking-label">Pay at Salon</span>
               <strong className="booking-amount salon-price">&#8377;{amount}</strong>
             </div>
@@ -282,8 +296,9 @@ function BookingSuccessContent() {
           {/* Salon Address snippet */}
           <div className="flex items-start gap-2 text-xs leading-relaxed text-[color:var(--booking-muted-foreground)]">
             <MapPin className="w-3.5 h-3.5 text-[color:var(--booking-primary)] shrink-0 mt-0.5" />
-            <span>N Station Rd, Agarpara, Panihati, West Bengal ,Kolkata - 700109</span>
+            <span>{salonAddress}</span>
           </div>
+          {!isCancelled && <p className="confirmation-thanks">Thank you for choosing New Fashion Jone. We look forward to welcoming you.</p>}
         </div>
       </div>
 

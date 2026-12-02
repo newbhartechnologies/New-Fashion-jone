@@ -4,35 +4,44 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Clock } from 'lucide-react';
 import type { Service } from '@/types';
+import { beauty, hair, type catalogue } from '@/lib/service-catalogue';
 import SalonPhoto, { servicePhoto } from '@/components/SalonPhoto';
 import ServicePreview from '@/components/ServicePreview';
+import { ServiceOfferPrice } from '@/components/Offers';
 
-export default function HomeServices({ services }: { services: Service[] }) {
+export default function HomeServices({ entries, initialCategory }: { entries: ReturnType<typeof catalogue>; initialCategory?: string }) {
   const [preview, setPreview] = useState<Service | null>(null);
+  const categories = ['All Services', hair, beauty, ...new Set(entries.map(entry => entry.category).filter(category => category !== hair && category !== beauty))];
+  const [filter, setFilter] = useState(initialCategory === 'hair' ? hair : initialCategory === 'beauty' ? beauty : 'All Services');
   const bookingLink = (service: Service) => '/book?service=' + encodeURIComponent(service.id);
 
   return (
     <>
-      <div className="home-grid">
-        {!services.length && <p>Services are temporarily unavailable.</p>}
-        {services.map(service => (
-          <article className="home-service home-editorial-service" key={service.id}>
-            <button type="button" className="home-service-image" onClick={event => { event.currentTarget.focus(); setPreview(service); }} aria-label={`Preview ${service.name}`}>
-              <SalonPhoto photo={servicePhoto(service.name)} />
-            </button>
-            <div className="home-service-body">
-              <div className="home-service-top"><h3>{service.name}</h3><strong className="home-price salon-price">₹{service.price}</strong></div>
-              <p>{service.description}</p>
-              <div className="home-service-bottom">
-                <span><Clock size={16} aria-hidden="true" /> {service.duration_minutes} min</span>
-                <Link href={bookingLink(service)} className="home-text-link" aria-label={`Book ${service.name}`}>Book Service <ArrowUpRight size={17} aria-hidden="true" /></Link>
-              </div>
+      <div className="premium-filters" role="group" aria-label="Filter services">
+        {categories.map(category => <button type="button" key={category} aria-pressed={filter === category} onClick={() => setFilter(category)}>{category}</button>)}
+      </div>
+      <div className="premium-grid">
+        {entries.filter(entry => filter === 'All Services' || entry.category === filter).map(({ id, name, description, category, service }) => (
+          <article className="premium-service" key={id}>
+            {service ? (
+              <button type="button" className="premium-service-photo" onClick={() => setPreview(service)} aria-label={`Preview ${name}`}>
+                <SalonPhoto photo={servicePhoto(name, service.catalogue_photo)} />
+              </button>
+            ) : <SalonPhoto photo={servicePhoto(name)} />}
+            <div className="premium-service-copy">
+              <p className="home-kicker">{category}</p>
+              <h2>{name}</h2>
+              {description && <p>{description}</p>}
+              {service ? <div className="premium-service-meta">
+                <span><ServiceOfferPrice service={service} placement="services" /><Clock size={15} aria-hidden="true" /> {service.duration_minutes} min</span>
+                <Link href={bookingLink(service)} className="home-text-link" aria-label={`Book ${name}`}>Book Now <ArrowUpRight size={15} /></Link>
+              </div> : <p className="premium-service-unavailable">Online booking unavailable</p>}
             </div>
           </article>
         ))}
       </div>
       <ServicePreview service={preview} onClose={() => setPreview(null)}>
-        {preview && <Link href={bookingLink(preview)} className="home-button">Book Service <ArrowUpRight size={17} aria-hidden="true" /></Link>}
+        {preview && <Link href={bookingLink(preview)} className="home-button">Book Service <ArrowUpRight size={17} /></Link>}
       </ServicePreview>
     </>
   );

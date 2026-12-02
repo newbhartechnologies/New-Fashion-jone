@@ -92,7 +92,10 @@ export default function HeroMontage() {
           }
         }}>
         <div className="home-photo home-photo-main">
-          <img src="/studio-hero.webp" alt="Warmly lit salon interior" fetchPriority="high" />
+          <picture>
+            <source media="(max-width: 640px)" srcSet="/salon/campaign-mobile.webp" />
+            <img src="/salon/campaign.webp" alt="Illustrative salon campaign with two models" width={1536} height={1024} fetchPriority="high" />
+          </picture>
         </div>
         <div className="home-photo home-photo-detail">
           {slides.map((slide, index) => (

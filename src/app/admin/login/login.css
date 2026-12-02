@@ -1,8 +1,8 @@
 .salon-admin .admin-main:has(.staff-login) { width: 100%; padding-bottom: 0; }
 .staff-login {
-  --staff-ink: #2a1c14;
+  --staff-ink: var(--luxury-black);
   --staff-muted: #69584b;
-  --staff-gold: #edbd80;
+  --staff-gold: var(--champagne);
   --staff-paper: #fffaf2;
   --staff-line: #dfcdbb;
   min-height: 100svh;
@@ -34,19 +34,8 @@
   background: linear-gradient(90deg, #1b110fea, #1b110f51 73%), linear-gradient(0deg, #1b110fd4, transparent 73%);
 }
 .staff-login-brand { display: grid; gap: .4rem; }
-.staff-login-mark {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-bottom: .35rem;
-  background: #241910;
-  border: 1px solid #b47f4f;
-  color: var(--staff-gold);
-  border-radius: .75rem;
-}
-.staff-login-brand p { font: 600 clamp(1.6rem, 7vw, 3.65rem)/1.05 var(--display, Georgia); }
-.staff-login-brand > span:last-child { color: var(--staff-gold); font-size: .7rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.staff-login-brand .salon-brand { text-transform: none; font: 600 clamp(1.6rem, 6vw, 3.15rem)/1.1 var(--display, Georgia); }
+.staff-login-brand .salon-brand img { width: clamp(2.5rem, 6vw, 4rem); height: clamp(2.5rem, 6vw, 4rem); }
 .staff-login-content { position: relative; width: min(calc(100% - 1.65rem), 28rem); margin: -1.35rem auto 0; padding-bottom: 1.4rem; }
 .staff-login-card {
   padding: clamp(1.2rem, 5.5vw, 2rem);

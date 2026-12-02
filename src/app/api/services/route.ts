@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServices, getAllServices, saveService, deleteService } from '@/lib/storage';
+import { catalogueCategories } from '@/lib/service-catalogue';
+import { isSalonPhoto } from '@/components/SalonPhoto';
+
+function invalidCatalogueMetadata(body: Record<string, unknown>) {
+  return (body.catalogue_category != null && !catalogueCategories.includes(String(body.catalogue_category)))
+    || (body.catalogue_photo != null && !isSalonPhoto(body.catalogue_photo));
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,12 +26,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    if (!body.name || !body.price || !body.duration_minutes) {
+    if (!body.name || body.price == null || !body.duration_minutes) {
       return NextResponse.json(
         { success: false, error: 'Name, price, and duration are required' },
         { status: 400 }
       );
     }
+    if (invalidCatalogueMetadata(body)) return NextResponse.json({ success: false, error: 'Choose a valid service category and photo.' }, { status: 400 });
 
     const created = await saveService({
       name: body.name.trim(),
@@ -32,6 +40,8 @@ export async function POST(req: NextRequest) {
       price: Number(body.price),
       duration_minutes: Number(body.duration_minutes),
       is_active: body.is_active !== undefined ? body.is_active : true,
+      catalogue_category: body.catalogue_category,
+      catalogue_photo: body.catalogue_photo,
     });
 
     return NextResponse.json({ success: true, service: created }, { status: 201 });
@@ -49,6 +59,7 @@ export async function PUT(req: NextRequest) {
     if (!body.id) {
       return NextResponse.json({ success: false, error: 'Service ID is required' }, { status: 400 });
     }
+    if (invalidCatalogueMetadata(body)) return NextResponse.json({ success: false, error: 'Choose a valid service category and photo.' }, { status: 400 });
 
     const updated = await saveService(body);
     return NextResponse.json({ success: true, service: updated });

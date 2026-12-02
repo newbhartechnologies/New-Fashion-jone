@@ -22,28 +22,37 @@ import { Service, TimeSlot } from '@/types';
 import { formatTime12h, isValidIndianPhone } from '@/lib/timezone';
 import { SLOT_CONFLICT_MESSAGE } from '@/lib/booking-conflict';
 import SalonPhoto, { servicePhoto } from '@/components/SalonPhoto';
+import SalonBrand from '@/components/SalonBrand';
 import ServicePreview from '@/components/ServicePreview';
+import { FloatingOffers, OfferBadge, ServiceOfferPrice, useOffers } from '@/components/Offers';
+import { isCombo, money, offerPrice, type Quote } from '@/lib/offers';
+import { beauty, hair, serviceCategory } from '@/lib/service-catalogue';
 import './appointment.css';
 import '../../styles.css';
 import styles from './booking-notice.module.css';
 
-const bookingSteps = ['Services', 'Time Slot', 'Your Details'] as const;
+const bookingSteps = ['Select Services', 'Date & Time', 'Your Details'] as const;
 type BookingStep = 0 | 1 | 2;
 const stepCopy = [
-  ['What are you in for?', 'Choose one or more services for your visit.'],
-  ['When suits you?', 'Choose an available time for your appointment.'],
-  ['Almost done.', 'Enter your details to confirm your appointment.'],
+  ['Choose Your Experience.', 'Select the services you would like to enjoy.'],
+  ['Find Your Perfect Time.', 'Choose an available appointment that works for you.'],
+  ['Make It Yours.', 'Enter your details to complete your appointment.'],
 ] as const;
 
 function BookPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedServiceId = searchParams.get('service');
+  const preselectedServices = searchParams.get('services');
+  const requestedOfferId = searchParams.get('offer');
+  const { offers, settings, ready: offersReady, coupons, revision: feedRevision } = useOffers();
 
   // Form State
   const [step, setStep] = useState<BookingStep>(0);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const [preview, setPreview] = useState<Service | null>(null);
+  const [category, setCategory] = useState('All Services');
+  const [serviceSearch, setServiceSearch] = useState('');
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const movingStep = useRef(false);
 
@@ -80,8 +89,14 @@ function BookPageContent() {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [closedDates, setClosedDates] = useState<(PublicClosure & { nextDate: string; nextBookingDate: string | null })[]>([]);
   const selectedClosure = closedDates.find(closure => closure.date === selectedDate);
+  const visibleClosure = selectedClosure ?? closedDates[0];
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [notes, setNotes] = useState('');
+  const [coupon, setCoupon] = useState('');
+  const [quoteResult, setQuoteResult] = useState<{ key: string; quote: Quote | null; error?: string } | null>(null);
+  const [quoteRetry, setQuoteRetry] = useState(0);
+  const [priceNotice, setPriceNotice] = useState('');
+  const previousQuote = useRef<Quote | null>(null);
 
   // Data State
   const [services, setServices] = useState<Service[]>([]);
@@ -116,8 +131,61 @@ function BookPageContent() {
     () => services.filter((service) => selectedServiceIds.includes(service.id)),
     [services, selectedServiceIds]
   );
-  const totalPrice = selectedServices.reduce((total, service) => total + service.price, 0);
+  const basePrice = selectedServices.reduce((total, service) => total + Math.round(service.price * 100), 0);
+  const idsKey = selectedServices.map(service => service.id).join(',');
+  const couponCode = coupon.trim().toUpperCase();
+  const quotePhone = isValidIndianPhone(phone) ? phone : '';
+  const offerKey = offers.map(offer => offer.id).join(',');
+  const quoteKey = JSON.stringify([idsKey, selectedDate, selectedTime, quotePhone, couponCode, offerKey, feedRevision, quoteRetry]);
+  const quote = quoteResult?.key === quoteKey ? quoteResult.quote : null;
+  const pricePending = Boolean(idsKey && selectedDate && selectedTime && quoteResult?.key !== quoteKey);
+  const estimate = !selectedTime ? offers.filter(offer => (offer.display.booking || offer.id === requestedOfferId)
+    && !offer.conditional && basePrice >= offer.minimum).map(offer => {
+      const servicesForOffer = selectedServices.filter(service => offer.service_ids.includes(service.id));
+      return { offer, price: offerPrice(offer, servicesForOffer),
+        eligible: servicesForOffer.length > 0 && (!isCombo(offer) || offer.service_ids.length === servicesForOffer.length) };
+    }).filter(item => item.eligible && item.price.discount > 0)
+    .sort((a, b) => b.price.discount - a.price.discount || b.offer.priority - a.offer.priority)[0] : undefined;
+  const totalPrice = quote?.final ?? (basePrice - (estimate?.price.discount ?? 0));
+  const couponInvalid = Boolean(couponCode && quote && !quote.coupon_eligible);
+  const requestedOfferUnavailable = Boolean(requestedOfferId && offersReady && !offers.some(offer => offer.id === requestedOfferId));
+  const requestedOfferIneligible = Boolean(requestedOfferId && quote && !quote.applied.some(offer => offer.id === requestedOfferId));
+
+  useEffect(() => {
+    if (!quote || !selectedTime) return;
+    const previous = previousQuote.current;
+    if (previous && quote.final > previous.final && previous.discount > quote.discount) {
+      setPriceNotice('The previous discount is unavailable for this selection. Review the updated total.');
+    } else {
+      setPriceNotice('');
+    }
+    previousQuote.current = quote;
+  }, [quote, selectedTime]);
+
+  useEffect(() => {
+    if (!idsKey || !selectedDate || !selectedTime) return;
+    if (idsKey.split(',').some(id => !/^[0-9a-f-]{36}$/i.test(id))) {
+      setQuoteResult({ key: quoteKey, quote: null });
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/offers', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({ ids: idsKey.split(','), date: selectedDate, time: selectedTime, phone: quotePhone, coupon: couponCode }),
+        });
+        const result = await response.json();
+        if (!controller.signal.aborted) setQuoteResult({ key: quoteKey, quote: result.quote ?? null, error: result.error });
+      } catch {
+        if (!controller.signal.aborted) setQuoteResult({ key: quoteKey, quote: null, error: 'Unable to check the current price.' });
+      }
+    }, 220);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [idsKey, selectedDate, selectedTime, quotePhone, couponCode, quoteKey]);
   const totalDuration = selectedServices.reduce((total, service) => total + service.duration_minutes, 0);
+  const visibleServices = services.filter(service => (category === 'All Services' || serviceCategory(service) === category)
+    && service.name.toLowerCase().includes(serviceSearch.trim().toLowerCase()));
   const [slotRevision, setSlotRevision] = useState(0);
 
   useEffect(() => {
@@ -166,9 +234,9 @@ function BookPageContent() {
         const data = await res.json();
         if (data.success && data.services) {
           setServices(data.services);
-          if (preselectedServiceId && data.services.some((s: Service) => s.id === preselectedServiceId)) {
-            setSelectedServiceIds([preselectedServiceId]);
-          }
+          const requested = preselectedServices?.split(',') ?? (preselectedServiceId ? [preselectedServiceId] : []);
+          const available = new Set<string>(data.services.map((service: Service) => service.id));
+          if (requested.length) setSelectedServiceIds([...new Set(requested)].filter(id => available.has(id)));
         }
       } catch (err) {
         setErrorMessage('Failed to load salon services. Please refresh.');
@@ -177,7 +245,7 @@ function BookPageContent() {
       }
     }
     fetchServices();
-  }, [preselectedServiceId]);
+  }, [preselectedServiceId, preselectedServices]);
 
   // 2. Fetch slots and allowed days
   useEffect(() => {
@@ -267,7 +335,7 @@ function BookPageContent() {
   // Handle Booking Submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (step !== 2 || submitInFlight.current) return;
+    if (step !== 2 || submitInFlight.current || pricePending || couponInvalid) return;
     setErrorMessage(null);
 
     if (!validate()) {
@@ -289,12 +357,24 @@ function BookPageContent() {
           appointment_date: selectedDate,
           start_time: selectedTime,
           notes: notes.trim(),
+          coupon: couponCode,
+          expected_quote: quote ?? { original: basePrice, discount: 0, final: basePrice, applied: [], coupon_eligible: false },
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok || !data.success) {
+        if (data.code === 'PRICE_CHANGED') {
+          setQuoteResult({ key: quoteKey, quote: data.quote });
+          setErrorMessage(data.error);
+          return;
+        }
+        if (data.code === 'OFFER_EXPIRED') {
+          setQuoteRetry(revision => revision + 1);
+          setErrorMessage(data.error);
+          return;
+        }
         if (res.status === 409 && data.code === 'SLOT_FULL') {
           setSelectedTime('');
           setSlotRevision((revision) => revision + 1);
@@ -354,7 +434,7 @@ function BookPageContent() {
           )}
           <div>
             <h1 className="booking-title">Book Appointment</h1>
-            <p className="booking-label mt-2">New Fashion jone Salon</p>
+              <div className="booking-wordmark mt-2"><SalonBrand /></div>
           </div>
         </div>
         <div className="booking-label flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--booking-border)] bg-[var(--booking-muted)] px-3 py-2">
@@ -442,21 +522,49 @@ function BookPageContent() {
             <h2 className="booking-title" tabIndex={-1} ref={stepHeading}>{stepCopy[step][0]}</h2>
             <p>{stepCopy[step][1]}</p>
           </div>
+          {(requestedOfferUnavailable || requestedOfferIneligible || priceNotice || (quoteResult?.key === quoteKey && quoteResult.error)) &&
+            <div className="offer-booking-note" role="status">
+              {requestedOfferUnavailable ? <p className="offer-warning">This offer is no longer available. Your selected services have been preserved.</p>
+                : requestedOfferIneligible && !(quotePhone === '' && offers.some(offer => offer.id === requestedOfferId && offer.conditional))
+                  ? <p className="offer-warning">{quote?.discount ? 'The selected offer did not apply. Review the available discount.' : 'The selected offer did not apply. Choose another time or continue at the regular price.'}</p>
+                  : priceNotice && <p className="offer-warning">{priceNotice}</p>}
+              {quoteResult?.key === quoteKey && quoteResult.error && <p className="offer-warning">{quoteResult.error} Your price will be checked at confirmation.</p>}
+            </div>}
           {step === 0 && (
+            <>
+            <div className="wizard-service-filters">
+              <label htmlFor="service-search">Search services</label>
+              <input className="booking-input" id="service-search" type="search" value={serviceSearch} onChange={event => setServiceSearch(event.target.value)} />
+              <div className="premium-filters" role="group" aria-label="Filter bookable services">
+                {['All Services', hair, beauty, ...new Set(services.map(serviceCategory).filter(group => group !== hair && group !== beauty))].map(group => (
+                  <button key={group} type="button" aria-pressed={category === group} onClick={() => setCategory(group)}>{group}</button>
+                ))}
+              </div>
+            </div>
+            {selectedServices.length > 0 && <div className="wizard-selection">
+              <h3>Selected services</h3>
+              <ul>{selectedServices.map(service => <li key={service.id}>
+                <span>{service.name}</span>
+                <button type="button" aria-label={`Remove ${service.name}`} onClick={() => toggleService(service.id)}><X size={16} aria-hidden="true" /></button>
+              </li>)}</ul>
+            </div>}
             <section className="wizard-service-grid" aria-labelledby="service">
               <h3 id="service" tabIndex={-1} className="sr-only">Salon services</h3>
               {isLoadingServices && <p role="status">Loading salon services...</p>}
-              {services.map(service => {
+              {!isLoadingServices && !visibleServices.length && <p role="status">No bookable services match these filters.</p>}
+              {visibleServices.map(service => {
                 const selected = selectedServiceIds.includes(service.id);
+                const photo = servicePhoto(service.name, service.catalogue_photo);
                 return (
-                  <article className="wizard-service" data-selected={selected} data-photo={servicePhoto(service.name)} key={service.id}>
+                  <article className="wizard-service" data-selected={selected} data-photo={photo} key={service.id}
+                    style={photo === 'unisex-haircut' ? undefined : { '--wizard-service-image': `url('/salon/${photo}.webp')` } as React.CSSProperties}>
                     <button type="button" onClick={event => { event.currentTarget.focus(); setPreview(service); }} className="wizard-service-photo" aria-label={`Preview ${service.name}`}>
-                      <SalonPhoto photo={servicePhoto(service.name)} />
+                      <SalonPhoto photo={photo} />
                     </button>
                     <div className="wizard-service-copy">
                       <h3>{service.name}</h3>
                       <p>{service.description}</p>
-                      <p className="wizard-service-meta"><strong className="salon-price">&#8377;{service.price}</strong><span>{service.duration_minutes} min</span></p>
+                      <div className="wizard-service-meta"><ServiceOfferPrice service={service} placement="booking" /><span>{service.duration_minutes} min</span></div>
                       <button type="button" className="booking-action booking-secondary w-full wizard-select"
                         aria-pressed={selected} aria-label={`${selected ? 'Deselect' : 'Select'} ${service.name}`} onClick={() => toggleService(service.id)}>
                         {selected && <CheckCircle2 size={17} aria-hidden="true" />}{selected ? 'Selected' : 'Select service'}
@@ -467,6 +575,7 @@ function BookPageContent() {
               })}
               {validationErrors.service && <p>{validationErrors.service}</p>}
             </section>
+            </>
           )}
           {step === 1 && (
             <div className="wizard-time-grid">
@@ -474,12 +583,7 @@ function BookPageContent() {
               {/* STEP 3: STRICT TWO-DAY DATE SELECTION */}
               <section className="booking-panel booking-enter space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id="date" tabIndex={-1} className="booking-heading flex items-center gap-2">
-                    <span className="booking-step">
-                      3
-                    </span>
-                    Select Date (Today / Tomorrow)
-                  </h2>
+                  <h2 id="date" tabIndex={-1} className="booking-heading">Select Date</h2>
                   <span className="text-[11px] font-medium text-[color:var(--booking-primary)]">Asia/Kolkata</span>
                 </div>
 
@@ -488,6 +592,7 @@ function BookPageContent() {
                     {/* TODAY CARD */}
                     <button
                       type="button"
+                      disabled={closedDates.some(closure => closure.date === allowedDays.today.dateISO)}
                       onClick={() => {
                         setSelectedDate(allowedDays.today.dateISO);
                         setSelectedTime(''); // reset slot when switching date
@@ -529,13 +634,14 @@ function BookPageContent() {
                           selectedDate === allowedDays.today.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-muted-foreground)]'
                         }`}
                       >
-                        {closedDates.some(closure => closure.date === allowedDays.today.dateISO) ? 'Store Closed' : 'Available appointments'}
+                        {closedDates.some(closure => closure.date === allowedDays.today.dateISO) ? 'Store Closed' : 'View time slots'}
                       </div>
                     </button>
 
                     {/* TOMORROW CARD */}
                     <button
                       type="button"
+                      disabled={closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO)}
                       onClick={() => {
                         setSelectedDate(allowedDays.tomorrow.dateISO);
                         setSelectedTime('');
@@ -577,9 +683,24 @@ function BookPageContent() {
                           selectedDate === allowedDays.tomorrow.dateISO && !selectedClosure ? 'text-[color:var(--booking-primary-foreground)]' : 'text-[color:var(--booking-muted-foreground)]'
                         }`}
                       >
-                        {closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO) ? 'Store Closed' : 'Available appointments'}
+                        {closedDates.some(closure => closure.date === allowedDays.tomorrow.dateISO) ? 'Store Closed' : 'View time slots'}
                       </div>
                     </button>
+                  </div>
+                )}
+                {visibleClosure && (
+                  <div className="booking-alert booking-enter space-y-1" role="status">
+                    <h3 className="font-bold">Salon Temporarily Closed</h3>
+                    <p>{shiftDay(visibleClosure.date, 1) === visibleClosure.nextDate
+                      ? `Closed on ${displayDay(visibleClosure.date)}.`
+                      : `Closed from ${displayDay(visibleClosure.date)} through ${displayDay(shiftDay(visibleClosure.nextDate, -1))}.`}</p>
+                    {visibleClosure.notice && <p className="whitespace-pre-wrap break-words">{visibleClosure.notice}</p>}
+                    <p>Expected reopening {displayDay(visibleClosure.nextDate)}.</p>
+                    {visibleClosure.nextBookingDate && selectedClosure &&
+                      <button type="button" className="min-h-10 font-bold underline" onClick={() => {
+                        setSelectedDate(visibleClosure.nextBookingDate!);
+                        setSelectedTime('');
+                      }}>Book on {displayDay(visibleClosure.nextBookingDate)}</button>}
                   </div>
                 )}
               </section>
@@ -587,32 +708,14 @@ function BookPageContent() {
               {/* STEP 4: Time Slot Selection */}
               <section className="booking-panel booking-enter space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id="time" ref={timeSlotsHeading} tabIndex={-1} className="scroll-mt-24 booking-heading flex items-center gap-2">
-                    <span className="booking-step">
-                      4
-                    </span>
-                    Select Time Slot
-                  </h2>
+                  <h2 id="time" ref={timeSlotsHeading} tabIndex={-1} className="scroll-mt-24 booking-heading">Select Time Slot</h2>
                   <span className="text-xs text-[color:var(--booking-muted-foreground)]">
                     {selectedClosure ? 0 : slots.filter((s) => !s.is_expired && !s.is_blocked && !s.is_break && !s.is_full_for_duration && (s.booked_count || 0) < s.capacity).length} slots open
                   </span>
                 </div>
 
                 {selectedClosure ? (
-                  <div className="booking-alert booking-enter space-y-1" role="status">
-                    <h3 className="font-bold">Salon Temporarily Closed</h3>
-                    {shiftDay(selectedClosure.date, 1) === selectedClosure.nextDate ?
-                      <p>New Fashion jone Salon is closed on {displayDay(selectedClosure.date)}.</p> :
-                      <p>New Fashion jone Salon is closed from {displayDay(selectedClosure.date)} through {displayDay(shiftDay(selectedClosure.nextDate, -1))}.</p>}
-                    {selectedClosure.notice && <p className="whitespace-pre-wrap break-words">{selectedClosure.notice}</p>}
-                    <p>Expected reopening {displayDay(selectedClosure.nextDate)}.</p>
-                    {selectedClosure.nextBookingDate ?
-                      <button type="button" className="min-h-10 font-bold underline" onClick={() => {
-                        setSelectedDate(selectedClosure.nextBookingDate!);
-                        setSelectedTime('');
-                      }}>Book on {displayDay(selectedClosure.nextBookingDate)}</button> :
-                      <p>Please check again for available appointments. Bookings open for today and tomorrow.</p>}
-                  </div>
+                  <p className="booking-label">{selectedClosure.nextBookingDate ? 'Choose the next available date.' : 'Please check again for available appointments. Bookings open for today and tomorrow.'}</p>
                 ) : isLoadingSlots ? (
                   <div className="py-2">
                     <div className="wizard-slot-skeleton" role="status" aria-label="Loading availability">{Array.from({ length: 6 }, (_, index) => <span key={index} />)}</div>
@@ -622,8 +725,17 @@ function BookPageContent() {
                     No slots configured for this date yet. Please contact the salon.
                   </div>
                 ) : (
-                  <div className="appointment-slots grid gap-2">
-                    {slots.map((slot) => {
+                  [
+                    { name: 'Morning', from: '00:00', to: '12:00' },
+                    { name: 'Afternoon', from: '12:00', to: '17:00' },
+                    { name: 'Evening', from: '17:00', to: '24:00' },
+                  ].map(({ name, from, to }) => {
+                    const periodSlots = slots.filter(slot => slot.start_time >= from && slot.start_time < to);
+                    if (!periodSlots.length) return null;
+                    return <div key={name}>
+                      <h3 className="booking-label mb-2">{name}</h3>
+                      <div className="appointment-slots grid gap-2">
+                    {periodSlots.map((slot) => {
                       const isSelected = selectedTime === slot.start_time;
                       const isFull = slot.is_full_for_duration || (slot.booked_count || 0) >= slot.capacity;
                       const isDisabled = slot.is_expired || slot.is_blocked || slot.is_break || isFull;
@@ -673,12 +785,14 @@ function BookPageContent() {
                               badgeClass
                             }`}
                           >
-                            {badgeLabel}
+                            {isSelected ? <span className="inline-flex items-center gap-1"><CheckCircle2 size={12} aria-hidden="true" />Selected</span> : badgeLabel}
                           </span>
                         </button>
                       );
                     })}
-                  </div>
+                      </div>
+                    </div>;
+                  })
                 )}
                 {validationErrors.time && (
                   <p className="text-xs text-[color:var(--booking-destructive)] font-medium">{validationErrors.time}</p>
@@ -776,6 +890,14 @@ function BookPageContent() {
                   </div>
                 </section>
 
+                {(coupons || coupon) && <div className="booking-panel appointment-notes">
+                  <label htmlFor="booking-coupon" className="booking-label mb-2 block">Coupon code (optional)</label>
+                  <input id="booking-coupon" className="booking-input w-full rounded-xl border p-2" value={coupon}
+                    maxLength={32} autoComplete="off" spellCheck={false} onChange={event => setCoupon(event.target.value)} />
+                  {couponInvalid && <p className="offer-warning" role="status">This coupon is invalid or unavailable for this booking. Clear it to continue.</p>}
+                  {couponCode && quote?.coupon_eligible && !quote.applied.some(offer => offer.coupon_applied) &&
+                    <p className="offer-green" role="status">A better automatic discount has been applied.</p>}
+                </div>}
                 {/* Optional Notes */}
                 <div className="booking-panel booking-enter appointment-notes">
                   <label htmlFor="notes" className="booking-label mb-2 block">
@@ -802,7 +924,12 @@ function BookPageContent() {
                   <span>{selectedDate ? displayDay(selectedDate) : 'Select a date'}{selectedTime && ` / ${formatTime12h(selectedTime)}`} / {totalDuration} min</span>
                   <button type="button" disabled={isSubmitting} onClick={() => goToStep(1)}>Edit time</button>
                 </div>
-                <div className="wizard-review-heading"><span>Pay at Salon</span><strong className="salon-price">&#8377;{totalPrice}</strong></div>
+                {quote && quote.discount > 0 && <div className="offer-booking-note">
+                  <span>Original amount {money(quote.original)}</span>
+                  {quote.applied.map(offer => <span key={offer.id} className="offer-green">{offer.title} · −{money(offer.discount)}</span>)}
+                  {settings.notify && quote.applied.some(offer => offer.notify) && <OfferBadge>You save {money(quote.discount)}</OfferBadge>}
+                </div>}
+                <div className="wizard-review-heading"><span>Pay at Salon</span><strong className="salon-price">{pricePending ? 'Checking price…' : money(totalPrice)}</strong></div>
               </section>
             </div>
           )}
@@ -815,29 +942,36 @@ function BookPageContent() {
         </button>}
       </ServicePreview>
 
+      {step === 0 && <FloatingOffers booking />}
       <div className="wizard-bar">
         {step < 2 && (
           <div className="wizard-bar-summary">
             <span>{step === 0
               ? `${selectedServices.length} selected / ${totalDuration} min`
               : [selectedDate && displayDay(selectedDate), selectedTime && formatTime12h(selectedTime)].filter(Boolean).join(' / ') || 'Select a time'}</span>
-            <strong className="salon-price" aria-live="polite">&#8377;{totalPrice}</strong>
+            <strong className="salon-price" aria-live="polite">{pricePending ? 'Checking price…' : money(totalPrice)}</strong>
+            {estimate && <span className="offer-green">Estimated savings {money(estimate.price.discount)}</span>}
+            {quote && quote.discount > 0 && <span className="offer-green">Save {money(quote.discount)}</span>}
           </div>
         )}
         <div className="wizard-bar-actions">
-          {step === 1 && <button type="button" className="booking-action booking-secondary" onClick={() => goToStep(0)}>Back</button>}
+          {step === 1 && <button type="button" className="booking-action booking-secondary" onClick={() => goToStep(0)}>Back to Services</button>}
           {step < 2 ? (
-            <button type="button" className="booking-action booking-primary"
+            <button key="advance" type="button" className="booking-action booking-primary"
               disabled={step === 0 ? selectedServices.length === 0 : !selectedDate || !selectedTime || isLoadingSlots || Boolean(selectedClosure)}
-              onClick={() => goToStep(step === 0 ? 1 : 2)}>
-              {step === 0 ? 'Continue to Select Slot' : 'Continue to Your Details'}
+              onClick={event => {
+                event.preventDefault();
+                goToStep(step === 0 ? 1 : 2);
+              }}>
+              {step === 0 ? 'Continue to Date & Time' : 'Continue to Your Details'}
             </button>
           ) : (
             <button
+              key="confirm"
               type="submit"
               form="appointment-form"
               ref={submitButton}
-              disabled={isSubmitting || isLoadingSlots || !!selectedClosure || !selectedTime}
+              disabled={isSubmitting || isLoadingSlots || pricePending || couponInvalid || !!selectedClosure || !selectedTime}
               className="booking-action booking-primary w-full"
             >
               {isSubmitting ? (

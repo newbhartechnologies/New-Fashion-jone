@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { dateSpan, isDate, nextOpenDay, shiftDay } from '../src/lib/closure-dates.ts';
+import { verifyOffers } from './test_offers.mjs';
 
 assert.equal(dateSpan('2026-12-03', '2026-12-07').length, 5);
 assert.deepEqual(dateSpan('2027-01-02', '2026-12-30'), ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
@@ -87,6 +88,13 @@ try {
   const single = shiftDay(first, 10);
   const multiple = [shiftDay(first, 12), shiftDay(first, 14)];
   const service = await scalar('SELECT id AS value FROM public.services LIMIT 1');
+  const [previousService] = await query('SELECT name, price, duration_minutes, is_active FROM public.services WHERE id = $1', [service]);
+  await query("UPDATE public.services SET catalogue_category = 'Hair Services', catalogue_photo = 'haircut' WHERE id = $1", [service]);
+  assert.deepEqual((await query('SELECT name, price, duration_minutes, is_active FROM public.services WHERE id = $1', [service]))[0], previousService);
+  await assert.rejects(query("UPDATE public.services SET catalogue_category = 'missing' WHERE id = $1", [service]), { code: '23514' });
+  await assert.rejects(query("UPDATE public.services SET catalogue_photo = '../invalid' WHERE id = $1", [service]), { code: '23514' });
+  await query('UPDATE public.services SET catalogue_category = NULL, catalogue_photo = NULL WHERE id = $1', [service]);
+  console.log('Optional catalogue metadata checks passed');
   const customer = await scalar("INSERT INTO public.customers(full_name, phone) VALUES ('Closure Fixture', '9999999999') RETURNING id AS value");
   async function booking(date, status, time = '10:00') {
     if (status === 'confirmed' && time === '10:00') {
@@ -232,6 +240,13 @@ try {
     await db.exec('RESET ROLE');
   }
   console.log('Duration, boundary, exclusion constraint, permissions, cancellation and reconfirmation checks passed');
+
+  await verifyOffers(db, cluster && (async () => {
+    const client = cluster.getPgClient('postgres', '127.0.0.1');
+    await client.connect();
+    await client.query('SET ROLE service_role');
+    return client;
+  }));
 
   if (cluster) {
     for (const [count, capacity] of [[2, 1], [10, 3], [50, 3], [100, 3]]) {

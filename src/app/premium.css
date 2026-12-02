@@ -1,0 +1,236 @@
+:root {
+  --luxury-black: #111111;
+  --deep-black: #080808;
+  --royal-gold: #c9a45c;
+  --champagne: #e5c98c;
+  --luxury-ivory: #f7f3e9;
+  --luxury-charcoal: #262626;
+  --luxury-muted: #b9b3a8;
+}
+
+.salon-home.premium-site {
+  --home-dark: var(--deep-black);
+  --home-light: var(--luxury-ivory);
+  --home-gold: var(--champagne);
+  --home-muted: var(--luxury-muted);
+  --home-line: color-mix(in srgb, var(--royal-gold) 27%, var(--luxury-black));
+  background: var(--deep-black);
+  min-height: 100dvh;
+}
+
+html:has(.premium-site), body:has(.premium-site) { overflow-x: clip; background: var(--deep-black); }
+.premium-site :is(a, button, summary):focus-visible, .gallery-lightbox button:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 4px;
+}
+.public-skip { position: fixed; top: .75rem; left: .75rem; z-index: 30; padding: .75rem; background: var(--luxury-ivory); color: var(--deep-black); transform: translateY(-180%); }
+.public-skip:focus { transform: none; }
+.salon-brand { display: inline-flex; gap: .7rem; align-items: center; color: var(--champagne); font: 600 1.06rem/1.15 Georgia, serif; text-transform: uppercase; letter-spacing: .055em; }
+.salon-brand img { width: 2.35rem; height: 2.35rem; object-fit: contain; flex: none; }
+.salon-brand small { display: block; margin-top: .36rem; color: var(--luxury-muted); font: 600 .62rem/1.2 system-ui, sans-serif; letter-spacing: .24em; }
+.official-logo { object-fit: contain; }
+.official-logo-horizontal { display: block; width: 100%; height: auto; }
+.premium-footer .premium-footer-brand { display: inline-block; width: min(100%, 14rem); }
+.confirmation-brand { display: grid; justify-items: center; padding: .65rem 1rem; }
+.confirmation-brand .salon-brand img { width: 4rem; height: 4rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .official-logo {
+    animation: official-logo-fade-in .38s ease-out;
+    transition: transform .24s ease, filter .24s ease;
+  }
+  a:focus-visible .official-logo { filter: drop-shadow(0 0 .35rem rgb(201 164 92 / .35)); }
+  @media (hover: hover) {
+    a:hover .official-logo, .official-logo:hover {
+      transform: scale(1.025);
+      filter: drop-shadow(0 0 .35rem rgb(201 164 92 / .35));
+    }
+  }
+}
+
+@keyframes official-logo-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.booking-wordmark .salon-brand, .booking-wordmark .salon-brand small { color: var(--booking-primary); }
+.booking-shell.confirmation-page .confirmation-ticket {
+  --booking-card: var(--luxury-black);
+  --booking-foreground: var(--luxury-ivory);
+  --booking-muted: var(--luxury-charcoal);
+  --booking-muted-foreground: var(--luxury-muted);
+  --booking-primary: var(--champagne);
+  --booking-primary-foreground: var(--deep-black);
+  --booking-border: color-mix(in srgb, var(--royal-gold) 50%, var(--deep-black));
+  color: var(--luxury-ivory);
+  border-color: var(--royal-gold);
+  background: var(--deep-black);
+}
+.booking-shell.confirmation-page .confirmation-reference { background: var(--luxury-black); color: var(--champagne); border-radius: 0; }
+.confirmation-thanks { margin-top: 1rem; font-size: .875rem; color: var(--luxury-muted); }
+.premium-loading { display: grid; min-height: 100dvh; place-content: center; justify-items: center; gap: .85rem; background: var(--deep-black); color: var(--champagne); }
+.premium-loading .salon-brand img { width: 4rem; height: 4rem; }
+.public-header { position: sticky; top: 0; z-index: 20; background: var(--deep-black); border-bottom: 1px solid var(--home-line); transition: background .25s, border-color .25s; }
+.premium-site[data-home='true'] .public-header:not([data-scrolled='true']) { background: linear-gradient(var(--deep-black), transparent); border-color: transparent; }
+.premium-site[data-home='true'] .public-header { margin-bottom: -5rem; }
+.public-header[data-scrolled='true'] { background: rgb(8 8 8 / .9); backdrop-filter: blur(12px); }
+.public-header-inner { display: flex; height: 5rem; align-items: center; justify-content: space-between; gap: 1.25rem; }
+.public-brand { display: inline-flex; align-items: center; min-height: 44px; width: clamp(220px, 25vw, 232px); flex: none; }
+.public-desktop-nav { display: flex; align-items: center; gap: clamp(.85rem, 2.3vw, 2rem); }
+.public-desktop-nav a { display: inline-flex; align-items: center; position: relative; min-height: 44px; color: var(--home-muted); font-size: .9rem; }
+.public-desktop-nav a::after { content: ''; position: absolute; inset: auto 0 3px; height: 1px; background: var(--home-gold); transform: scaleX(0); transition: transform .25s; }
+.public-desktop-nav a:is(:hover, [aria-current]) { color: var(--home-gold); }
+.public-desktop-nav a:is(:hover, [aria-current])::after { transform: scaleX(1); }
+.premium-site .home-button { border-radius: 2px; padding-inline: 1.15rem; font-size: .88rem; background: var(--royal-gold); color: var(--deep-black); }
+.premium-site .home-button:hover { background: var(--champagne); }
+.premium-site .home-button-outline { background: transparent; border-color: var(--royal-gold); color: var(--luxury-ivory); }
+.premium-site .home-button-outline:hover { background: var(--luxury-charcoal); }
+.public-menu, .premium-site .public-mobile-book { display: none; }
+
+.salon-home.premium-site::before { content: none; }
+.salon-home .premium-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; align-items: center; min-height: min(53rem, 91svh); padding: 7.5rem 0 5.75rem; overflow: hidden; }
+.salon-home .premium-hero :is(.cinema-visual, .home-montage, .home-photo-main) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; aspect-ratio: auto; }
+.premium-hero .cinema-visual { z-index: -2; }
+.premium-hero .home-photo-main::after { content: ''; position: absolute; inset: 0; mask: none; opacity: 1; padding: 0; pointer-events: none; background: linear-gradient(90deg, var(--deep-black) 0%, rgb(8 8 8 / .88) 23%, rgb(8 8 8 / .28) 53%, transparent 78%), linear-gradient(0deg, var(--deep-black), transparent 26%); }
+.premium-hero .home-photo-main::before { pointer-events: none; }
+.premium-hero .home-photo-main img { object-position: center 41%; }
+.premium-hero .home-photo-detail { inset: auto max(4%, calc((100% - 77rem) / 2)) 11% auto; width: clamp(5.5rem, 12vw, 10rem); aspect-ratio: 4 / 5; z-index: 1; }
+.premium-hero .home-scissors { display: none; }
+.premium-hero .cinema-controls { position: absolute; z-index: 3; right: max(4%, calc((100% - 77rem) / 2)); bottom: 3.25rem; margin: 0; }
+.premium-hero-inner { pointer-events: none; }
+.premium-hero-inner a { pointer-events: auto; }
+.premium-hero .home-hero-copy { max-width: 43rem; }
+.salon-home .premium-hero h1 { font-size: clamp(2.7rem, 7vw, 6.3rem); line-height: .99; margin-block: .9rem 1.6rem; }
+.premium-hero h1 em { display: inline-block; color: var(--champagne); }
+.salon-home .premium-hero h1 em::after { content: ''; display: block; inset: auto auto -.12em 0; width: 35%; height: 1px; background: var(--royal-gold); transform-origin: left; border: 0; }
+.premium-hero .home-intro { max-width: 41ch; }
+.premium-site .premium-hero .home-hero-actions { display: flex; }
+.premium-site .premium-hero .home-button { min-width: 0; justify-content: center; border-color: var(--royal-gold); background: var(--royal-gold); box-shadow: none; animation-name: none; }
+.premium-site .premium-hero .home-button-outline { background: rgb(8 8 8 / .48); color: var(--luxury-ivory); }
+.premium-site .premium-hero .home-button:hover { background: var(--champagne); }
+.premium-site .premium-hero .home-button-outline:hover { background: var(--luxury-charcoal); }
+.premium-hero-note { margin-top: 1.6rem; font-size: .69rem; color: var(--home-muted); letter-spacing: .12em; text-transform: uppercase; }
+.premium-scroll { position: absolute; bottom: 2.5rem; left: 50%; display: grid; width: 44px; height: 44px; place-items: center; color: var(--champagne); border: 1px solid var(--home-line); border-radius: 50%; }
+.premium-site .home-window { margin-bottom: 0; background: var(--luxury-black); }
+.premium-site .home-window-icon { background: var(--luxury-charcoal); }
+.premium-site .studio-availability:not([data-available='true']) { background: var(--luxury-charcoal); }
+.premium-section, .premium-story { padding-block: clamp(3.5rem, 8vw, 7rem); scroll-margin-top: 5rem; }
+.premium-page-heading { max-width: 49rem; }
+.premium-page-heading h1, .premium-site h2, .premium-showcase h3 {
+  font-family: var(--home-display);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+.premium-page-heading h1 { font-size: clamp(2.7rem, 6.8vw, 5.7rem); margin-block: .55rem 1rem; }
+.premium-page-heading > p:not(.home-kicker), .premium-split p:not(.home-kicker, .premium-status) { color: var(--home-muted); line-height: 1.7; }
+.premium-page-heading > p + p { margin-top: .8rem; }
+.premium-page-heading .home-button { margin-top: 1.5rem; }
+.premium-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: clamp(.9rem, 2.2vw, 1.5rem); }
+.premium-showcase { display: flex; min-height: 19rem; align-items: end; position: relative; isolation: isolate; border: 1px solid var(--home-line); overflow: hidden; background: var(--luxury-black); }
+.premium-showcase:after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, var(--deep-black), rgb(8 8 8 / .7) 35%, transparent 80%); }
+.premium-showcase > .salon-photo { position: absolute; z-index: -2; inset: 0; height: 100%; }
+.premium-site .salon-photo img { transition: transform .45s ease; }
+.premium-showcase:hover img, .premium-service:hover img, .premium-gallery button:hover img { transform: scale(1.065); }
+.premium-showcase > div:last-child { padding: 1.2rem; }
+.premium-showcase h3, .premium-service h2 { font-size: 1.55rem; }
+.premium-showcase p { margin-top: .45rem; color: var(--home-muted); }
+.premium-showcase span { margin-top: .85rem; display: inline-flex; align-items: center; gap: .5rem; color: var(--champagne); font-size: .85rem; }
+.premium-showcase, .premium-service { border-radius: .45rem; transition: border-color .22s, transform .22s; }
+.premium-showcase:is(:hover,:focus-visible), .premium-service:is(:hover,:focus-within) { transform: translateY(-3px); border-color: var(--royal-gold); }
+.premium-story { background: var(--luxury-black); border-block: 1px solid var(--home-line); }
+.premium-split { display: grid; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.premium-split .salon-photo { border: 1px solid var(--home-line); border-radius: .45rem; }
+.premium-split h2, .premium-visit h2 { font-size: clamp(2.1rem, 4.5vw, 3.9rem); margin-block: .5rem 1rem; }
+.premium-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin-block: 1.25rem; gap: .8rem; }
+.premium-features li { display: flex; align-items: center; gap: .55rem; font-size: .9rem; }
+.premium-features svg, .premium-contact-card svg, .premium-site .home-text-link { color: var(--champagne); flex-shrink: 0; }
+.premium-story .home-text-link + .home-text-link { margin-left: 1rem; }
+.premium-visit, .premium-footer-end { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.premium-footer { background: var(--luxury-black); border-top: 1px solid var(--home-line); color: var(--home-muted); }
+.premium-footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 2rem; padding-block: 2.6rem; font-size: .9rem; }
+.premium-footer-grid nav { display: grid; align-content: start; }
+.premium-footer nav a { min-height: 44px; display: inline-flex; align-items: center; }
+.premium-footer p { margin-top: .6rem; }
+.premium-footer address { font-style: normal; margin-bottom: .6rem; }
+.premium-footer a:hover { color: var(--champagne); }
+.premium-footer-end { border-top: 1px solid var(--home-line); min-height: 4rem; font-size: .82rem; }
+
+.premium-filters { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 1.85rem; }
+.premium-filters button, .gallery-lightbox button { min-height: 44px; border: 1px solid var(--home-line, var(--royal-gold)); border-radius: 2rem; padding: .5rem .9rem; }
+.premium-filters button:hover { border-color: var(--royal-gold); }
+.premium-filters button[aria-pressed='true'] { background: var(--champagne); color: var(--deep-black); border-color: var(--champagne); }
+.premium-service { display: flex; flex-direction: column; overflow: hidden; background: var(--luxury-black); border: 1px solid var(--home-line); }
+.premium-service-photo { display: block; width: 100%; }
+.premium-service > .salon-photo, .premium-service-photo .salon-photo { aspect-ratio: 1.75; border-radius: 0; }
+.premium-service-copy { padding: 1.3rem; display: flex; flex: 1; flex-direction: column; gap: .6rem; }
+.premium-service-copy p:not(.home-kicker) { color: var(--home-muted); font-size: .92rem; }
+.premium-service-meta, .premium-service-unavailable { margin-top: auto; padding-top: .45rem; border-top: 1px solid var(--home-line); }
+.premium-service-meta, .premium-service-meta > span { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.premium-service-meta > span { color: var(--home-muted); font-size: .84rem; }
+.premium-service-meta strong { color: var(--champagne); font-size: 1.1rem; }
+.premium-service-unavailable { min-height: 44px; }
+.premium-about figure figcaption { color: var(--home-muted); font-size: .825rem; margin-top: .6rem; }
+.premium-about-brand { display: flex; align-items: center; gap: 1rem; margin-top: 1.3rem; }
+.premium-about-brand img { object-fit: contain; }
+.premium-contact-card { border: 1px solid var(--home-line); padding: clamp(1.25rem, 4vw, 2rem); background: var(--luxury-black); border-radius: .45rem; }
+.premium-contact-card :is(address, p:not(.premium-status)) { display: flex; gap: .65rem; font-style: normal; margin-top: .65rem; }
+.premium-status { border: 1px solid var(--home-line); color: var(--champagne); padding: .4rem .7rem; display: inline-block; border-radius: 2rem; }
+.premium-status[data-open='true'] { color: #c6ebcd; border-color: #6c9274; }
+.premium-gallery { columns: 3 15rem; column-gap: 1rem; }
+.premium-gallery li { break-inside: avoid; padding-bottom: 1rem; }
+.premium-gallery button { position: relative; overflow: hidden; display: block; text-align: left; width: 100%; border: 1px solid var(--home-line); border-radius: .45rem; }
+.premium-gallery li:nth-child(3n+1) .salon-photo { aspect-ratio: 4/5; }
+.premium-gallery li:nth-child(3n+2) .salon-photo { aspect-ratio: 5/4; }
+.premium-gallery button span { position: absolute; inset: auto 0 0; padding: 1.5rem .75rem .7rem; background: linear-gradient(transparent, var(--deep-black)); font-size: .84rem; }
+.gallery-lightbox { position: fixed; inset: 0; margin: auto; width: min(94vw, 64rem); max-height: 94dvh; overflow: auto; background: var(--deep-black); color: var(--luxury-ivory); padding: .75rem; border: 1px solid var(--royal-gold); border-radius: .45rem; }
+.gallery-lightbox::backdrop { background: rgb(0 0 0 / .87); }
+.gallery-lightbox-controls { display: flex; justify-content: end; gap: .45rem; margin-bottom: .6rem; }
+.gallery-lightbox figure .salon-photo { aspect-ratio: auto; background: var(--deep-black); }
+.gallery-lightbox figure img { width: 100%; height: min(70dvh, 44rem); object-fit: contain; }
+.gallery-lightbox figcaption { text-align: center; padding-top: .7rem; }
+
+@media (min-width: 48rem) { .premium-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (52rem < width <= 64rem) {
+  .public-header-inner, .public-desktop-nav { gap: .75rem; }
+}
+@media (max-width: 52rem) {
+  .public-brand { width: clamp(150px, 30vw, 190px); max-width: calc(100% - 4rem); }
+  .public-desktop-nav, .premium-site .public-header-book { display: none; }
+  .public-menu { display: block; }
+  .public-menu summary { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; color: var(--champagne); }
+  .public-menu summary::-webkit-details-marker { display: none; }
+  .public-menu[open] summary svg { transform: rotate(90deg); }
+  .public-menu nav { position: absolute; inset: 100% 0 auto; display: grid; background: var(--deep-black); padding: .75rem max(1.25rem, 4vw); border-bottom: 1px solid var(--home-line); }
+  .public-menu nav a { padding-block: .7rem; min-height: 44px; border-bottom: 1px solid var(--home-line); }
+  .public-menu nav a[aria-current] { color: var(--champagne); }
+  .premium-site .public-mobile-book { display: inline-flex; position: fixed; z-index: 8; bottom: max(.75rem, env(safe-area-inset-bottom)); right: 1rem; box-shadow: 0 .2rem 1rem rgb(0 0 0 / .4); }
+  .premium-footer { padding-bottom: 4rem; }
+  .premium-site .home-back-top { right: auto; left: 1rem; }
+}
+@media (max-width: 40rem) {
+  .salon-home .premium-hero { min-height: max(37rem, 93svh); align-items: end; padding-block: 16rem 5rem; }
+  .salon-home .premium-hero .home-photo-main img { height: min(32rem, 67%); object-position: center top; }
+  .premium-hero .home-photo-main { background: var(--deep-black); }
+  .premium-hero .home-photo-main::after { background: linear-gradient(0deg, var(--deep-black) 4%, rgb(8 8 8 / .96) 28%, rgb(8 8 8 / .64) 58%, transparent 89%); }
+  .premium-hero .home-photo-detail { display: none; }
+  .premium-hero .cinema-indicators { display: none; }
+  .premium-hero .cinema-controls { bottom: 2rem; }
+  .premium-scroll { left: 1rem; bottom: 2rem; }
+  .premium-hero-note { line-height: 1.6; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .premium-loading .salon-brand img { animation: premium-loading 1.8s ease-in-out infinite alternate; }
+  .premium-scroll svg { animation: premium-bob 2.8s ease-in-out infinite; }
+  .premium-hero h1 em::after { animation: premium-line .9s .24s both; }
+  .gallery-lightbox[open], .public-menu[open] nav { animation: salon-rise .2s ease-out both; }
+  .public-menu summary svg { transition: transform .2s; }
+  @supports (animation-timeline: view()) {
+    .premium-showcase, .premium-split > figure { animation: salon-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .premium-site *, .gallery-lightbox * { animation: none !important; transition: none !important; }
+}
+@keyframes premium-bob { 50% { transform: translateY(.26rem); } }
+@keyframes premium-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes premium-loading { from { opacity: .45; } to { opacity: 1; } }

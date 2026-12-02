@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Scissors,
+  Gift,
   QrCode,
   Sliders,
   CalendarX,
@@ -47,6 +48,7 @@ export default function AdminMorePage() {
     {
       title: 'Salon Operations',
       items: [
+        { label: 'Offers & Promotions', desc: 'Manage offers, scheduling and display settings', icon: Gift, href: '/admin/offers' },
         {
           label: 'Manage Services',
           desc: 'Hair Cut, Beard, Facial, prices & durations',

@@ -84,6 +84,16 @@ Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the l
 
 ## Cloudflare Workers deployment
 
+### Offers & Promotions
+
+If Supabase has the offer tables but the reporting or booking RPC is missing, run [migration 20261202020000](supabase/migrations/20261202020000_repair_offer_rpcs.sql) in the connected project's SQL Editor. It restores the offer functions and refreshes the Data API schema cache.
+
+Apply [migration 20261202010000](supabase/migrations/20261202010000_salon_offers.sql) after the earlier migrations and before deploying the Worker that uses offer pricing. The migration adds offer settings, service mappings, redemption records, and booking price snapshots. Existing bookings retain their data and income rules. Offer tables have RLS enabled and the offer RPCs are restricted to the server role. The Worker uses its existing Supabase credentials and admin session. No offer-specific secrets, scheduled jobs, or starter promotions are required.
+
+After deploying to staging, sign in and open **Offers & Promotions**. Select existing services, choose a discount and schedule in India Standard Time, and review the preview before publishing. Select WebP salon photography or enter an HTTPS image URL. Category and all-service selection copy the current eligible services into the offer. First-booking and per-customer rules use the phone number entered at checkout. A redeemed booking counts toward usage limits even if it is later cancelled. When combining offers, both offers must permit stacking and may only discount different services.
+
+Verify a scheduled promotion, a coupon or combo booking, the saved confirmation price, the completed booking's collected amount, and the regular-price flow on staging before applying the migration and deploying the Worker to production. Keep the Supabase service role key in the Worker's runtime secrets.
+
 Apply [the double-booking migration](supabase/migrations/20261201000600_prevent_double_bookings.sql) before deploying the Worker that requests duration-aware availability. The salon has no staff assignment table. Each slot's capacity defines which numbered salon resources can accept appointments starting at that time. A confirmed appointment holds one resource for its entire service duration, and another appointment can start at the exact end time. Cancellation, archival, and transitions out of confirmed status release capacity. The admin **New booking** link uses the existing booking form and reservation RPC.
 
 The migration assigns resources to existing confirmed appointments that have yet to end. It retains historical records and rolls back if a live appointment cannot be allocated. If that happens in staging, review the reported booking reference, its start slot capacity, and overlapping appointments before retrying. The migration takes a write-blocking table lock during the backfill and index creation, so schedule the production migration accordingly. The Worker continues to use the Supabase Data API over HTTPS. This feature uses PostgreSQL and the Supabase-supported `btree_gist` extension without adding paid infrastructure.
