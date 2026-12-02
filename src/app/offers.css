@@ -64,10 +64,27 @@
 .offer-toolbar select { background: var(--offer-black); border: 1px solid var(--offer-gold); border-radius: .5rem; padding: .6rem; margin-inline-start: .45rem; }
 .offer-empty { display: grid; gap: .7rem; justify-items: center; text-align: center; padding: 3rem 1rem; }
 .offer-empty svg { color: var(--offer-gold); }
-.offer-float { position: fixed; z-index: 12; right: 1rem; bottom: 28vh; display: grid; justify-items: center; gap: .3rem;
+.offer-float-area { position: fixed; z-index: 12; pointer-events: none;
+  inset: max(.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.offer-float-position { position: absolute; right: 0; bottom: 0; width: max-content; max-width: 100%;
+  display: grid; justify-items: stretch; gap: .125rem; }
+.offer-float-position[data-position=left] { left: 0; right: auto; }
+.offer-float-position[data-ready] { inset: 0 auto auto 0; }
+.offer-float-position[data-settling] { transition: transform .22s ease-out; }
+.offer-float { display: grid; justify-items: center; gap: .3rem; min-width: 0;
   padding: .65rem; border: 1px solid var(--offer-gold); border-radius: .8rem; color: var(--offer-champagne);
-  background: var(--offer-black); box-shadow: 0 .25rem 1.5rem #0009; }
-.offer-float[data-position=left] { left: 1rem; right: auto; }
+  background: var(--offer-black); box-shadow: 0 .25rem 1.5rem #0009, 0 0 .7rem rgb(201 164 92 / .24);
+  cursor: grab; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
+  transition: transform .18s ease-out, box-shadow .18s ease-out; }
+.offer-float > * { pointer-events: none; }
+.offer-float > .offer-badge { max-width: 100%; overflow-wrap: anywhere; }
+.offer-float-position[data-dragging] .offer-float { cursor: grabbing; transform: translateY(-2px);
+  box-shadow: 0 .45rem 1.6rem #000b, 0 0 1rem rgb(201 164 92 / .4); }
+.offer-float-reset { justify-self: end; pointer-events: auto; min-height: 24px; max-width: 100%; padding: 0 .4rem;
+  border-radius: .35rem; background: var(--offer-black); color: var(--offer-champagne); font-size: .6875rem; }
+.offer-float-reset:hover { text-decoration: underline; }
+.offer-float:focus-visible, .offer-float-reset:focus-visible { outline: 2px solid var(--offer-champagne); outline-offset: 2px; }
 .offer-float[data-animate=true] > svg, .offer-hero[data-animate=true] > svg { animation: offer-float 4s ease-in-out infinite; }
 .offer-float:hover, .offer-hero:hover { border-color: var(--offer-champagne); }
 .offer-dialog { position: fixed; margin: auto; width: min(56rem, calc(100% - 2rem)); max-height: min(85dvh, 55rem);
@@ -89,8 +106,6 @@
 @media (max-width: 960px) { .offer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 600px) {
   .offer-grid { grid-template-columns: minmax(0,1fr); }
-  .offer-float { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
-  .offer-float-booking { bottom: calc(8rem + env(safe-area-inset-bottom)); }
   .offer-dialog { inset: auto 0 0; margin: 0; width: 100%; max-width: none; border-radius: 1rem 1rem 0 0;
     max-height: 85dvh; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 }
@@ -103,6 +118,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .offer-float-position[data-settling], .offer-float { transition: none; }
+  .offer-float-position[data-dragging] .offer-float { transform: none; }
   .offer-badge, .offer-badge::after, .offer-float > svg, .offer-hero > svg, .offer-dialog[open] { animation: none !important; }
   .offer-card, .offer-card-media > *, .offer-cta svg { transition: none !important; transform: none !important; translate: none !important; }
 }

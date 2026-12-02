@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Gift, X } from 'lucide-react';
@@ -204,6 +204,178 @@ export function OffersCatalogue() {
     </div><div className="offer-grid">{visible.map(offer => <OfferCard key={offer.id} offer={offer} />)}</div></>;
 }
 
+const offerPositionKey = 'salon:floating-offers-position';
+const dragThreshold = 7;
+const snapDistance = 24;
+const clamp = (value: number, max: number) => Math.min(Math.max(0, value), max);
+type Point = { x: number; y: number };
+
+function FloatingOfferTrigger({ booking, side, animate, label, open }: {
+  booking: boolean; side: OfferSettings['position']; animate: boolean; label: string; open: () => void;
+}) {
+  const area = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const instructions = useId();
+  const preferred = useRef<Point | null>(null);
+  const point = useRef<Point>({ x: 0, y: 0 });
+  const bounds = useRef({ x: 0, y: 0, width: 0, height: 0 });
+  const gesture = useRef<{ id: number; start: Point; last: Point; origin: Point; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  function place(next: Point) {
+    const { x, y, width, height } = bounds.current;
+    point.current = { x: clamp(next.x, width), y: clamp(next.y, height) };
+    card.current?.style.setProperty('transform', `translate3d(${x + point.current.x}px, ${y + point.current.y}px, 0)`);
+  }
+
+  useLayoutEffect(() => {
+    const region = area.current!;
+    const panel = card.current!;
+    const viewport = window.visualViewport;
+    const bookingControl = document.querySelector(booking ? '.wizard-bar' : '.public-mobile-book');
+    const header = booking ? null : document.querySelector('.public-header');
+    preferred.current = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(offerPositionKey) ?? 'null');
+      if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) {
+        preferred.current = { x: clamp(saved.x, 1), y: clamp(saved.y, 1) };
+      }
+    } catch { /* Storage may be disabled or contain invalid data. */ }
+
+    function measure() {
+      const { left, right, top, bottom } = region.getBoundingClientRect();
+      const visualLeft = viewport?.offsetLeft ?? 0;
+      const visualTop = viewport?.offsetTop ?? 0;
+      const visualRight = visualLeft + (viewport?.width ?? document.documentElement.clientWidth);
+      const visualBottom = visualTop + (viewport?.height ?? document.documentElement.clientHeight);
+      const x = Math.max(left, visualLeft);
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+      const y = Math.max(top, visualTop, headerBottom + 8);
+      const control = bookingControl?.getBoundingClientRect();
+      const availableBottom = control?.height && control.top < visualBottom && control.bottom > y
+        ? Math.min(bottom, visualBottom, control.top - 8) : Math.min(bottom, visualBottom);
+      panel.style.maxWidth = `${Math.max(0, Math.min(right, visualRight) - x)}px`;
+      const size = panel.getBoundingClientRect();
+      const width = Math.max(0, Math.min(right, visualRight) - x - size.width);
+      const height = Math.max(0, availableBottom - y - size.height);
+      bounds.current = { x: x - left, y: y - top, width, height };
+      delete panel.dataset.settling;
+      if (gesture.current) {
+        place(point.current);
+        if (gesture.current.moved) {
+          gesture.current.start = gesture.current.last;
+          gesture.current.origin = point.current;
+        }
+      } else {
+        place({ x: (preferred.current?.x ?? Number(side !== 'left')) * width, y: (preferred.current?.y ?? 1) * height });
+      }
+      panel.dataset.ready = 'true';
+    }
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    observer.observe(panel);
+    if (bookingControl) observer.observe(bookingControl);
+    if (header) observer.observe(header);
+    window.addEventListener('resize', measure);
+    viewport?.addEventListener('resize', measure);
+    viewport?.addEventListener('scroll', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      viewport?.removeEventListener('resize', measure);
+      viewport?.removeEventListener('scroll', measure);
+    };
+  }, [booking, side]);
+
+  function savePosition() {
+    const { width, height } = bounds.current;
+    preferred.current = {
+      x: width ? point.current.x / width : preferred.current?.x ?? Number(side !== 'left'),
+      y: height ? point.current.y / height : preferred.current?.y ?? 1,
+    };
+    try { localStorage.setItem(offerPositionKey, JSON.stringify(preferred.current)); } catch { /* In-memory movement still works. */ }
+  }
+
+  function move(event: PointerEvent<HTMLButtonElement>) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    active.last = { x: event.clientX, y: event.clientY };
+    const x = event.clientX - active.start.x;
+    const y = event.clientY - active.start.y;
+    if (!active.moved && Math.hypot(x, y) < dragThreshold) return;
+    active.moved = true;
+    card.current!.dataset.dragging = 'true';
+    place({ x: active.origin.x + x, y: active.origin.y + y });
+  }
+
+  function finish(event: PointerEvent<HTMLButtonElement>, released: boolean) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    if (released) move(event);
+    gesture.current = null;
+    delete card.current!.dataset.dragging;
+    suppressClick.current = active.moved || !released;
+    if (!active.moved) return;
+    if (released) {
+      const { x, y } = point.current;
+      const { width } = bounds.current;
+      if (Math.min(x, width - x) <= snapDistance) {
+        card.current!.dataset.settling = 'true';
+        place({ x: x <= width - x ? 0 : width, y });
+      }
+    }
+    savePosition();
+  }
+
+  return <div className="offer-float-area" ref={area}>
+    <div className="offer-float-position" ref={card} data-position={side}>
+      <button className="offer-float" data-animate={animate} type="button" aria-haspopup="dialog"
+        aria-describedby={instructions}
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0 || gesture.current) return;
+          suppressClick.current = false;
+          if (card.current!.dataset.settling) {
+            const offset = card.current!.getBoundingClientRect();
+            const region = area.current!.getBoundingClientRect();
+            delete card.current!.dataset.settling;
+            place({ x: offset.left - region.left - bounds.current.x, y: offset.top - region.top - bounds.current.y });
+          }
+          const start = { x: event.clientX, y: event.clientY };
+          gesture.current = { id: event.pointerId, start, last: start, origin: point.current, moved: false };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={move}
+        onPointerUp={event => finish(event, true)}
+        onPointerCancel={event => finish(event, false)}
+        onLostPointerCapture={event => finish(event, false)}
+        onDragStart={event => event.preventDefault()}
+        onClick={event => {
+          if (event.detail === 0 || !suppressClick.current) open();
+        }}
+        onKeyDown={event => {
+          const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+          if (!direction || gesture.current || event.altKey || event.ctrlKey || event.metaKey) return;
+          event.preventDefault();
+          delete card.current!.dataset.settling;
+          const step = event.shiftKey ? 48 : 12;
+          place({ x: point.current.x + direction[0] * step, y: point.current.y + direction[1] * step });
+          savePosition();
+        }}>
+        <Gift size={23} aria-hidden="true" /><strong>Offers</strong><OfferBadge>{label}</OfferBadge>
+      </button>
+      <span id={instructions} className="sr-only">Use arrow keys to move Offers. Hold Shift for larger steps.</span>
+      <button className="offer-float-reset" type="button" onClick={() => {
+        preferred.current = null;
+        try { localStorage.removeItem(offerPositionKey); } catch { /* Reset still works for this visit. */ }
+        card.current!.dataset.settling = 'true';
+        place({ x: side === 'left' ? 0 : bounds.current.width, y: bounds.current.height });
+      }}>Reset Position</button>
+    </div>
+  </div>;
+}
+
 export function FloatingOffers({ booking = false }: { booking?: boolean }) {
   const { settings, offers } = useOffers();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -212,10 +384,8 @@ export function FloatingOffers({ booking = false }: { booking?: boolean }) {
   const visible = rankedOffers(offers.filter(offer => offer.display.floating), settings.order);
   if (!settings.floating || !visible.length) return null;
   return <>
-    <button className={`offer-float${booking ? ' offer-float-booking' : ''}`} data-position={settings.position} data-animate={settings.glow && settings.animation !== 'static'}
-      type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-      <Gift size={23} aria-hidden="true" /><strong>Offers</strong><OfferBadge>{headline(visible)}</OfferBadge>
-    </button>
+    <FloatingOfferTrigger booking={booking} side={settings.position} animate={settings.glow && settings.animation !== 'static'}
+      label={headline(visible)} open={() => dialog.current?.showModal()} />
     <dialog className="offer-dialog" ref={dialog} aria-labelledby="offer-dialog-title">
       <header><h2 id="offer-dialog-title">Exclusive Salon Offers</h2>
         <button type="button" aria-label="Close offers" onClick={() => dialog.current?.close()}><X size={23} /></button></header>
